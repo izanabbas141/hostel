@@ -1,0 +1,99 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import type { Permission } from '../../shared/permissions.ts';
+import { api, getSession, type SessionInfo } from '../shared/api.ts';
+import { useSite } from '../shared/site.ts';
+import { Frame, SignIn } from './SignIn.tsx';
+import { Problem, ROLE_NAMES } from './ui.tsx';
+import { Account } from './pages/Account.tsx';
+import { Activity, Backups, People, Settings } from './pages/Owner.tsx';
+import { Home } from './pages/Home.tsx';
+import { Bookings, Fees, Inquiries, Residents, Rooms } from './pages/Records.tsx';
+
+const SessionContext = createContext<{ session: SessionInfo; refresh: () => Promise<void> } | null>(null);
+export function useSession() {
+  const { session, refresh } = useContext(SessionContext)!;
+  return { user: session.user!, can: (p: Permission) => session.permissions.includes(p), refresh };
+}
+
+const PAGES: { path: string; name: string; needs: Permission; page: () => React.JSX.Element }[] = [
+  { path: '/', name: 'Home', needs: 'dashboard.read', page: Home },
+  { path: '/residents', name: 'Residents', needs: 'students.read', page: Residents },
+  { path: '/rooms', name: 'Rooms and flats', needs: 'units.read', page: Rooms },
+  { path: '/bookings', name: 'Bookings', needs: 'bookings.read', page: Bookings },
+  { path: '/fees', name: 'Fees', needs: 'fees.read', page: Fees },
+  { path: '/inquiries', name: 'Inquiries', needs: 'inquiries.read', page: Inquiries },
+  { path: '/users', name: 'Users', needs: 'users.manage', page: People },
+  { path: '/activity', name: 'Audit log', needs: 'audit.read', page: Activity },
+  { path: '/backups', name: 'Backups', needs: 'backups.manage', page: Backups },
+  { path: '/settings', name: 'Settings', needs: 'settings.manage', page: Settings },
+];
+
+/** Signs out after the idle time. While someone is typing, it tells the server they are still here. */
+function useIdle(minutes: number | undefined, signOut: () => void) {
+  useEffect(() => {
+    if (!minutes) return;
+    let input = Date.now(), ping = Date.now();
+    const seen = () => { input = Date.now(); };
+    for (const e of ['pointerdown', 'keydown'] as const) addEventListener(e, seen, { passive: true });
+    const timer = setInterval(() => {
+      if (Date.now() - input > minutes * 60_000) signOut();
+      else if (input > ping && Date.now() - ping > 120_000) { ping = Date.now(); void getSession().catch(() => {}); }
+    }, 15_000);
+    return () => { clearInterval(timer); for (const e of ['pointerdown', 'keydown'] as const) removeEventListener(e, seen); };
+  }, [minutes, signOut]);
+}
+
+export function AdminApp() {
+  const [session, setSession] = useState<SessionInfo | null>(null), [error, setError] = useState(''), [message, setMessage] = useState('');
+  const site = useSite(), { pathname } = useLocation(), navigate = useNavigate(), main = useRef<HTMLElement>(null);
+  const refresh = useCallback(async () => {
+    try { setSession(await getSession()); setError(''); setMessage(''); } catch (e) { setError((e as Error).message); }
+  }, []);
+  const signOut = useCallback(async (why = '') => {
+    await api('/logout', 'POST').catch(() => {});
+    await refresh();
+    setMessage(why);
+    navigate('/'); // the next person starts on their own home page
+  }, [refresh, navigate]);
+  const idleOut = useCallback(() => void signOut('You were signed out because the dashboard was not used for a while.'), [signOut]);
+  useEffect(() => {
+    void refresh();
+    const out = () => void refresh().then(() => setMessage('Your session ended. Please sign in again.'));
+    addEventListener('signed-out', out);
+    return () => removeEventListener('signed-out', out);
+  }, [refresh]);
+  const full = session?.stage === 'full';
+  useIdle(full ? session.idleMinutes : undefined, idleOut);
+
+  const pages = full ? PAGES.filter((p) => session.permissions.includes(p.needs)) : [];
+  const title = pathname === '/account' ? 'My account' : PAGES.find((p) => p.path === pathname)?.name ?? 'Dashboard';
+  useEffect(() => {
+    if (!full) return;
+    document.title = `${title} · ${site.name}`;
+    main.current?.scrollTo?.(0, 0); window.scrollTo(0, 0);
+  }, [full, title, site.name]);
+
+  if (!session) return <Frame title="Sign in">{error ? <Problem retry={() => void refresh()}>{error}</Problem> : <p>Loading…</p>}</Frame>;
+  if (!full) return <SignIn session={session} message={message} refresh={refresh} />;
+  if (session.user!.role === 'resident') return <Frame title="Resident portal"><p>The resident portal is not open yet.</p><button type="button" onClick={() => void signOut()}>Sign out</button></Frame>;
+
+  const daily = pages.filter((p) => !['/users', '/activity', '/backups', '/settings'].includes(p.path)), control = pages.filter((p) => !daily.includes(p));
+  const link = (p: { path: string; name: string }) => <NavLink key={p.path} to={p.path} end>{p.name}</NavLink>;
+  return <SessionContext.Provider value={{ session, refresh }}>
+    <a className="skip" href="#content">Skip to content</a>
+    <div className="shell">
+      <aside>
+        <p className="brand">{site.shortName}</p>
+        <nav aria-label="Dashboard">{daily.map(link)}{control.length > 0 && <div className="nav-group">{control.map(link)}</div>}</nav>
+        <div className="aside-foot"><NavLink to="/account">{session.user!.displayName || session.user!.username}<small>{ROLE_NAMES[session.user!.role]}</small></NavLink>
+          <a href="/">View website</a><button type="button" onClick={() => void signOut()}>Sign out</button></div>
+      </aside>
+      <main id="content" ref={main} tabIndex={-1}><Routes>
+        {pages.map((p) => <Route key={p.path} path={p.path} element={<p.page />} />)}
+        <Route path="/account" element={<Account />} />
+        <Route path="*" element={<><h1>Page not found</h1><p>This page does not exist, or your role cannot open it.</p></>} />
+      </Routes></main>
+    </div>
+  </SessionContext.Provider>;
+}

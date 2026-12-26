@@ -1,0 +1,29 @@
+@import '@fontsource-variable/manrope/wght.css';
+@import '@fontsource-variable/dm-sans/wght.css';
+
+:root {
+  --midnight: #0b1f33;
+  --blue: #1d5c9e;
+  --blue-dark: #164a80;
+  --marigold: #e9ae3f; /* dark areas only, never as text on white */
+  --mist: #f4f7fa;
+  --white: #fff;
+  --ink: #10243a;
+  --slate: #52647a;
+  --sky: #a9c7e4;
+  --control: #7d8fa3;
+  --line: #dbe3eb;
+  --paid: #1b6e47;
+  --paid-bg: #e6f4ec;
+  --due: #7d5000;
+  --due-bg: #fff3d9;
+  --overdue: #a32e26;
+  --overdue-bg: #fceae8;
+  --heading: 'Manrope Variable', 'Segoe UI', sans-serif;
+  --body: 'DM Sans Variable', 'Segoe UI', sans-serif;
+  --radius: 8px;
+  --radius-panel: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
