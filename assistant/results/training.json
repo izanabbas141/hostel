@@ -1,0 +1,51 @@
+{
+ "base": "intfloat/multilingual-e5-small",
+ "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+ "labels": [
+  "budget_status",
+  "complaint_status",
+  "documents",
+  "facilities",
+  "greeting",
+  "location",
+  "mess_menu",
+  "month_expenses",
+  "my_dues",
+  "my_receipts",
+  "notice",
+  "occupancy",
+  "out_of_scope",
+  "overdue_list",
+  "payment_methods",
+  "raise_complaint",
+  "room_availability",
+  "room_price",
+  "rules",
+  "talk_to_staff",
+  "visit_booking"
+ ],
+ "limit": 0.57,
+ "max_tokens": 48,
+ "best_epoch": 8,
+ "seed": 20261226,
+ "epochs": 10,
+ "batch": 32,
+ "lr": 5e-05,
+ "head_lr": 0.002,
+ "copies": 2,
+ "smooth": 0.1,
+ "out": "trained",
+ "torch": "2.15.0+cpu",
+ "device": "cpu",
+ "validation_macro_f1": {
+  "all": 0.9209,
+  "en": 0.9446,
+  "ur": 0.9488,
+  "roman": 0.8717
+ },
+ "combined": {
+  "share": 0.5,
+  "limit": 0.66
+ },
+ "rounds_run": 10
+}

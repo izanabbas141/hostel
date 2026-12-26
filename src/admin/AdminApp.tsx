@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { matchPath, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import type { Permission } from '../../shared/permissions.ts';
 import { api, getSession, type SessionInfo } from '../shared/api.ts';
+import { AssistantButton } from '../shared/AssistantButton.tsx';
 import { useSite } from '../shared/site.ts';
 import { SessionContext, useIdle } from './session.ts';
 import { Frame, SignIn } from './SignIn.tsx';
@@ -12,6 +13,7 @@ import { Activity, Backups, People, Settings } from './pages/Owner.tsx';
 import { Home } from './pages/Home.tsx';
 import { Approvals, Dues, InvoicePage, Invoices, NewInvoices, NewPayment, Payments } from './pages/Billing.tsx';
 import { Accounts, Budgets, ExpensePage, Expenses, MonthClose, NewExpense, Recurring, Reports, Staff } from './pages/Money.tsx';
+import { AssistantReview } from './pages/Assistant.tsx';
 import { BedMap } from './pages/Beds.tsx';
 import { ComplaintPage, Complaints, Mess, Notices, Register } from './pages/Operations.tsx';
 import { CheckOut } from './pages/Profile.tsx';
@@ -43,6 +45,7 @@ const PAGES: { path: string; name: string; needs: Permission; page: () => React.
   { path: '/staff', name: 'Staff', needs: 'salaries.read', page: Staff, group: 'Money' },
   { path: '/reports', name: 'Reports', needs: 'budgets.read', page: Reports, group: 'Money' },
   { path: '/website', name: 'Website', needs: 'settings.manage', page: Website, group: 'Owner' },
+  { path: '/assistant', name: 'Assistant', needs: 'settings.manage', page: AssistantReview, group: 'Owner' },
   { path: '/users', name: 'Users', needs: 'users.manage', page: People, group: 'Owner' },
   { path: '/activity', name: 'Audit log', needs: 'audit.read', page: Activity, group: 'Owner' },
   { path: '/backups', name: 'Backups', needs: 'backups.manage', page: Backups, group: 'Owner' },
@@ -113,6 +116,7 @@ export function AdminApp() {
       <aside className={menu ? 'open' : undefined}>
         <p className="brand">{site.shortName}</p>
         <button type="button" className="find-button" onClick={() => setFinding(true)}>Search <kbd>Ctrl K</kbd></button>
+        {site.assistant && <AssistantButton who="staff" label={<span>Ask<span className="wide-only"> the assistant</span></span>} className="find-button" go={navigate} />}
         <button type="button" className="menu-button" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu(!menu)}>Menu</button>
         <nav id="menu" aria-label="Dashboard">{groups.map((g) => (g ? <div key={g} className="nav-group" role="group" aria-label={g}><p aria-hidden="true">{g}</p>{shown.filter((p) => p.group === g).map(link)}</div> : shown.filter((p) => !p.group).map(link)))}</nav>
         <div className="aside-foot"><NavLink to="/account">{session.user!.displayName || session.user!.username}<small>{ROLE_NAMES[session.user!.role]}</small></NavLink>

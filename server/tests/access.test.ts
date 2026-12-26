@@ -43,6 +43,7 @@ const EXPECTED: Record<string, Role[]> = {
   'GET /api/me': R, 'PUT /api/me/profile': R, 'GET /api/me/payment-proofs': R, 'POST /api/me/payment-proofs': R, 'POST /api/me/payment-proofs/:id/photo': R,
   'GET /api/me/complaints': R, 'POST /api/me/complaints': R, 'POST /api/me/complaints/:id/notes': R, 'POST /api/me/complaints/:id/photo': R,
   'GET /api/me/menu': R, 'PUT /api/me/meals': R, 'GET /api/me/notices': R, 'POST /api/me/notices/:id/read': R,
+  'GET /api/assistant/reviews': O, 'POST /api/assistant/reviews/:id': O, 'GET /api/assistant/examples': O, 'DELETE /api/assistant/examples/:id': O,
   'GET /api/search': STAFF, 'GET /api/website': O, 'POST /api/website/types': O, 'PUT /api/website/types/:id': O, 'DELETE /api/website/types/:id': O, 'POST /api/website/items': O, 'PUT /api/website/items/:id': O, 'DELETE /api/website/items/:id': O, 'POST /api/website/photos': O, 'PUT /api/website/photos/:id': O, 'DELETE /api/website/photos/:id': O,
   'GET /api/users': O, 'POST /api/users': O, 'PUT /api/users/:id': O, 'POST /api/users/:id/password': O, 'POST /api/users/:id/authenticator-reset': O,
   'GET /api/settings': O, 'PUT /api/settings': O, 'GET /api/audit': O, 'GET /api/backups': O, 'POST /api/backups': O,
@@ -52,7 +53,7 @@ test('every role is checked against every restricted endpoint', async () => {
   const restricted = h.app.apiRoutes.filter((r) => !['public', 'partial', 'full'].includes(r.access));
   assert.deepEqual(restricted.map((r) => `${r.method} ${r.url}`).sort(), Object.keys(EXPECTED).sort(), 'a new endpoint must be added to this table');
   assert.deepEqual(h.app.apiRoutes.filter((r) => r.access === 'public').map((r) => `${r.method} ${r.url}`).sort(),
-    ['GET /api/photos/:id/:file', 'GET /api/session', 'GET /api/site', 'POST /api/inquiries', 'POST /api/login']);
+    ['DELETE /api/assistant', 'GET /api/assistant', 'GET /api/photos/:id/:file', 'GET /api/session', 'GET /api/site', 'POST /api/assistant', 'POST /api/assistant/:id/unhelpful', 'POST /api/inquiries', 'POST /api/login']);
   let checked = 0;
   for (const role of [...ROLES, 'visitor'] as const) {
     const c: Client = role === 'visitor' ? await h.visitor() : await h.as(role);

@@ -35,6 +35,7 @@ import { registerRoutes } from './modules/operations/register.ts';
 import { portalRoutes } from './modules/portal.ts';
 import { profileRoutes } from './modules/profiles.ts';
 import { proofRoutes } from './modules/billing/proofs.ts';
+import { assistantRoutes } from './modules/assistant.ts';
 import { searchRoutes } from './modules/search.ts';
 import { publicSite, websiteRoutes } from './modules/website.ts';
 import { uploadRoutes } from './modules/uploads.ts';
@@ -149,7 +150,7 @@ export async function buildApp(ctx: AppContext) {
   });
 
   for (const register of [authRoutes, dashboardRoutes, unitRoutes, residentRoutes, bookingRoutes, planRoutes, invoiceRoutes, paymentRoutes,
-    approvalRoutes, dueRoutes, expenseRoutes, salaryRoutes, accountRoutes, budgetRoutes, reportRoutes, inquiryRoutes, profileRoutes, uploadRoutes, complaintRoutes, registerRoutes, messRoutes, noticeRoutes, proofRoutes, portalRoutes, websiteRoutes, searchRoutes,
+    approvalRoutes, dueRoutes, expenseRoutes, salaryRoutes, accountRoutes, budgetRoutes, reportRoutes, inquiryRoutes, profileRoutes, uploadRoutes, complaintRoutes, registerRoutes, messRoutes, noticeRoutes, proofRoutes, portalRoutes, websiteRoutes, searchRoutes, assistantRoutes,
     userRoutes, settingsRoutes, auditRoutes, backupRoutes]) register(app, ctx);
 
   // The built website. Hashed files are cached for a year; the page itself is always checked.

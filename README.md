@@ -2,7 +2,14 @@
 
 Public website and private hostel dashboard. Records are kept in one SQLite file on your computer or server. No separate database is needed.
 
-**Status:** stages 1 (foundation), 2 (fees), 3 (expenses, budgets, accounts and reports), 4 (beds, daily work and the resident portal) and 5 (the public website) of 6 are built. The assistant comes next.
+**Status:** all six stages are built. [docs/COMPLETION.md](docs/COMPLETION.md) says, for each feature, what was tested and what still needs a real account, device or person.
+
+| Document | For |
+|---|---|
+| [docs/owner-guide.pdf](docs/owner-guide.pdf) | The owner: two pages, English and Urdu |
+| [docs/PERMISSIONS.md](docs/PERMISSIONS.md) | Who may do what |
+| [docs/API.md](docs/API.md), [docs/DATABASE.md](docs/DATABASE.md) | Developers |
+| [assistant/MODEL_CARD.md](assistant/MODEL_CARD.md) | How the assistant was trained, and its real scores |
 
 ## Start on Windows
 
@@ -126,13 +133,40 @@ The website shows only what the owner has put on it. A section with nothing to s
 
 The map is loaded from Google only when a visitor asks for it. Nothing else on the page comes from another site. The page has an Urdu version. What you write yourself is shown as you wrote it.
 
+## The assistant
+
+People can ask in English, Urdu or Roman Urdu: on the website, in the portal and in the dashboard ("Ask the assistant").
+
+- **It never invents a fact.** A small trained model only decides what the question is about. The answer is a fixed sentence filled in from your records. If something is not published, it says so.
+- **It sees only what the person may see.** It reads through the same checked addresses as the pages, with that person's own sign-in. A resident who asks about somebody else is refused.
+- **It changes nothing.** It can fill in a visit request or a complaint, and the person checks and sends it. It cannot record payments, approve bills or change fees.
+- **When it is not sure,** it asks one short question and offers the office's contact.
+- **Chats** are deleted after 30 days, which you can change in Settings. People can delete their own chat at any time. A visitor's chat belongs to their browser only. Older backups still contain deleted chats until those backups are removed.
+- **Learning:** nothing is learned by itself. On the Assistant page the owner reads questions that went wrong, takes out personal details and keeps the useful ones. They are used only when somebody trains the model again.
+
+The model runs on this computer, in its own thread, and starts with the first question. Nothing is sent to an outside service. You can turn the assistant off in Settings.
+
+**Friendlier wording (optional, off).** A second language model can reword finished answers. Run one on this computer with a server that has the OpenAI-style address `/v1/chat/completions`, put its address in `.env` as `ASSISTANT_WORDING_URL=http://127.0.0.1:8080`, then turn it on in Settings. Addresses on other computers are refused. A reworded answer is used only if every number, date and name in it matches the original. This was tested with a stand-in, not with a real language model, and no model was trained for it.
+
+**Training again:** open `assistant/train.ipynb` in Google Colab and follow it. A free GPU is enough.
+
 ## Finding things, and the dark theme
 
 Press Ctrl+K on any dashboard page to find a resident, room, receipt or invoice. The theme is on the My account page: light, dark, or the same as the device.
 
 ## Try it without touching real records
 
-Payments cannot be deleted, so practise in a separate folder. In a new PowerShell window:
+The quickest way is a practice copy filled with invented residents, three months of fees, bills and complaints:
+
+```powershell
+npm run build
+npm run demo
+npm run demo:start
+```
+
+Open http://localhost:3002. `npm run demo` prints one new random password for each demo account, only once. It writes to the folder `data-demo` and refuses the real `data` folder, a public server, and any database that already has records. Delete `data-demo` when you finish.
+
+To practise with an empty copy instead, use another folder, because payments cannot be deleted. In a new PowerShell window:
 
 ```powershell
 $env:DATA_DIR="data-test"
@@ -188,6 +222,8 @@ TRUST_PROXY=127.0.0.1
 | `npm test` | Type check, unit tests and API tests, using temporary databases |
 | `npm run test:browser` | Drives the built site in Microsoft Edge and saves screenshots in `previews`. Run `npm run build` first |
 | `npm run build` | Checks packages for known vulnerabilities, then builds. Without internet, use `npm run build:offline` |
+| `npm run docs` | Writes the permission table, address list and database diagram again. `npm test` fails if they are old |
+| `npm run assistant:evaluate` | Scores the assistant's model on this computer |
 
 ## Where things are
 
@@ -195,5 +231,7 @@ TRUST_PROXY=127.0.0.1
 - `server/modules/` has one file for each area: sign-in, users, rooms, residents, bookings, inquiries, documents, resident portal, website, quick search, settings, audit log, backups. `operations/` has complaints, the register, the mess and notices. `billing/` has fee plans, invoices, payments, approvals and dues. `money/` has expenses, salaries, budgets, accounts, month close and reports.
 - `server/lib/files.ts` checks, redraws and encrypts bill photos. It uses the `sharp` package, because redrawing a photo is the safe way to remove hidden data such as its location.
 - `server/db/migrations/` has numbered database changes. Never edit one that has been applied. Add a new one.
-- `server/cli/` has the setup, backup and restore commands.
+- `server/assistant/` understands a question (`text.ts`, `model.ts`), runs the model in its own thread (`worker.ts`) and writes the answer (`answers.ts`).
+- `assistant/` has the examples, the training scripts and the trained model. It is needed at run time only for `assistant/model/`.
+- `server/cli/` has the setup, backup, restore, demo and docs commands.
 - `src/public/` is the website and starts from `index.html`. `src/admin/` is the dashboard and `src/portal/` is the resident portal; both start from `app.html`. The website and the portal each keep their Urdu text in `urdu.ts`.

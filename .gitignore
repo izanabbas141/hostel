@@ -2,9 +2,14 @@ node_modules/
 dist/
 data/
 data-test/
+data-demo/
 .env
 .env.*
 !.env.example
 *.log
 *.backup
 *.sqlite*
+assistant/data/reviewed.jsonl
+assistant/trained/
+__pycache__/
+assistant/results/baseline-python.json

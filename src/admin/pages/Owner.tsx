@@ -53,17 +53,20 @@ const GROUPS: { title: string; fields: FieldSpec[] }[] = [
   { title: 'Expenses', fields: [{ name: 'expenses.manager_limit', label: 'Largest bill a manager may approve', type: 'money', optional: true, help: 'Managers never approve their own bills, salaries or reversals.' }] },
   { title: 'Mess and residents', fields: [
     { name: 'mess.cutoff', label: 'Last time to change a meal', optional: true, help: 'A time on the day before, such as 20:00.' }, { name: 'residents.keep_documents_months', label: 'Months to keep documents after check-out', type: 'number', optional: true, help: 'After this, CNIC numbers and document photos are deleted automatically.' }] },
+  { title: 'Assistant', fields: [
+    { name: 'assistant.enabled', label: 'Assistant on the website, portal and dashboard', type: 'select', options: [['true', 'On'], ['false', 'Off']] }, { name: 'assistant.keep_days', label: 'Days to keep chats', type: 'number', help: 'Older chats are deleted every day.' },
+    { name: 'assistant.wording', label: 'Friendlier wording by a second model', type: 'select', options: [['false', 'Off'], ['true', 'On']], help: 'Needs a language model running on this computer. The README explains it. Everything works with this off.' }] },
   { title: 'Security and backups', fields: [
     { name: 'security.idle_minutes', label: 'Sign out after this many idle minutes', type: 'number' }, { name: 'backup.keep_days', label: 'Days to keep daily backups', type: 'number' }] },
 ];
-const NUMBERS = ['security.idle_minutes', 'backup.keep_days', 'fees.due_day', 'fees.grace_days', 'fees.rounding', 'print.thermal_mm', 'residents.keep_documents_months'];
+const NUMBERS = ['assistant.keep_days', 'security.idle_minutes', 'backup.keep_days', 'fees.due_day', 'fees.grace_days', 'fees.rounding', 'print.thermal_mm', 'residents.keep_documents_months'];
 const PAISA = ['fees.late_fee', 'expenses.manager_limit'];
 const UNSET: Record<string, string> = {
   'fees.due_day': 'Not set, so staff choose the due date each time.', 'fees.grace_days': 'Not set, so an unpaid invoice is overdue the day after its due date.',
   'expenses.manager_limit': 'Not set, so every bill waits for the owner.', 'fees.late_fee': 'Not set, so late fees cannot be added.', 'fees.rounding': 'Not set, so amounts are exact to the paisa.', 'fees.how_to_pay': 'Not set, so the portal tells residents to ask the office.',
   'mess.cutoff': 'Not set, so residents cannot change meals in the portal.', 'residents.keep_documents_months': 'Not set, so documents are kept until somebody deletes them.',
 };
-const toServer = (k: string, v: string) => (!v.trim() ? '' : PAISA.includes(k) && Number.isFinite(Number(v)) ? Math.round(Number(v) * 100) : NUMBERS.includes(k) && Number.isFinite(Number(v)) ? Number(v) : v);
+const toServer = (k: string, v: string) => (!v.trim() ? '' : k === 'assistant.enabled' || k === 'assistant.wording' ? v === 'true' : PAISA.includes(k) && Number.isFinite(Number(v)) ? Math.round(Number(v) * 100) : NUMBERS.includes(k) && Number.isFinite(Number(v)) ? Number(v) : v);
 
 export function Settings() {
   const { data, error, reload } = useLoad<Values>('/settings'), [values, setValues] = useState<Values | null>(null), [errors, setErrors] = useState<Record<string, string>>({}), [problem, setProblem] = useState(''), [busy, setBusy] = useState(false), [notice, say] = useNotice();

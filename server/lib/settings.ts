@@ -33,6 +33,10 @@ export const SETTINGS = {
   'mess.cutoff': { schema: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Enter a time such as 20:00.'), initial: null, isPublic: false },
   /** Months after a resident leaves. Unset means documents are kept until someone deletes them. */
   'residents.keep_documents_months': { schema: z.number('Enter a number of months.').int().min(1, 'Enter 1 month or more.').max(120, 'Enter 120 months or less.'), initial: null, isPublic: false },
+  'assistant.enabled': { schema: z.boolean(), initial: true as boolean, isPublic: true },
+  'assistant.keep_days': { schema: z.number('Enter a number of days.').int().min(1, 'Enter 1 day or more.').max(365, 'Enter 365 days or less.'), initial: 30 as number, isPublic: false },
+  /** Step B: a language model on this computer may reword answers. Off, and useless without ASSISTANT_WORDING_URL. */
+  'assistant.wording': { schema: z.boolean(), initial: false as boolean, isPublic: false },
   'print.thermal_mm': { schema: z.union([z.literal(58), z.literal(80)], 'Choose a paper width.'), initial: 80 as number, isPublic: false },
   'security.idle_minutes': { schema: z.number().int().min(5).max(480), initial: 30, isPublic: false },
   'backup.keep_days': { schema: z.number().int().min(7).max(3650), initial: 30, isPublic: false },

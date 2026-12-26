@@ -8,6 +8,7 @@ import { SessionContext, useIdle } from '../admin/session.ts';
 import { Frame, SignIn } from '../admin/SignIn.tsx';
 import { Badge, complaintNo, Field, FormDialog, formKey, invoiceNo, money, PageHead, Problem, receiptNo, today, useLoad, useNotice, type Values } from '../admin/ui.tsx';
 import { api, ApiError, getSession, type SessionInfo } from '../shared/api.ts';
+import { AssistantButton } from '../shared/AssistantButton.tsx';
 import { LangContext, useLang, useLangState } from '../shared/lang.ts';
 import { useSite } from '../shared/site.ts';
 import { URDU } from './urdu.ts';
@@ -127,7 +128,7 @@ function Shell() {
   if (session.user!.role !== 'resident') { location.replace('/admin'); return <Frame title="Dashboard"><p>{t('Loading…')}</p></Frame>; }
   if (pathname.startsWith('/print/')) return <Routes><Route path="/print/:type/:id" element={<Print portal />} /></Routes>;
   return <SessionContext.Provider value={{ session, refresh }}><a className="skip" href="#content">{t('Skip to content')}</a><div className="portal">
-    <header><strong>{site.shortName}</strong><div>{other}<button type="button" className="link" onClick={() => void signOut()}>{t('Sign out')}</button></div></header>
+    <header><strong>{site.shortName}</strong><div>{site.assistant && <AssistantButton who="resident" label={t('Ask')} lang={lang} className="link" go={go} />}{other}<button type="button" className="link" onClick={() => void signOut()}>{t('Sign out')}</button></div></header>
     <nav aria-label={t('Resident portal')}>{PAGES.map(([path, name]) => <NavLink key={path} to={path} end={path === '/'}>{t(name)}</NavLink>)}</nav>
     <main id="content" ref={main} tabIndex={-1}><Routes>{PAGES.map(([path, , Page]) => <Route key={path} path={path} element={<Page />} />)}<Route path="/account" element={<Account />} /><Route path="*" element={<h1>{t('Page not found')}</h1>} /></Routes></main></div></SessionContext.Provider>;
 }

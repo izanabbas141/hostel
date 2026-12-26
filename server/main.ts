@@ -5,6 +5,7 @@ import { pendingMigrations } from './db/migrate.ts';
 import { dailyBackup } from './lib/backup.ts';
 import { sweepLimits } from './lib/limits.ts';
 import { takeLock } from './lib/lock.ts';
+import { deleteOldChats } from './modules/assistant.ts';
 import { deleteOldDocuments } from './modules/uploads.ts';
 import { sweepSessions } from './modules/auth/sessions.ts';
 
@@ -27,6 +28,7 @@ try {
       const people = deleteOldDocuments(db, config);
       if (people) console.log(`Deleted old documents of ${people} former residents, as set by the owner.`);
     } catch (e) { console.error('Deleting old documents failed:', (e as Error).message); }
+    deleteOldChats(db);
   };
   setTimeout(backup, 5000).unref();
   setInterval(backup, 3_600_000).unref();

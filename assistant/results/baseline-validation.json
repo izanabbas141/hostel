@@ -1,0 +1,1407 @@
+{
+ "model": "baseline",
+ "split": "validation",
+ "questions": 728,
+ "macro_f1": {
+  "all": 0.8301,
+  "en": 0.8729,
+  "ur": 0.7639,
+  "roman": 0.8545
+ },
+ "target": "all 0.90, each language 0.85",
+ "passed": false,
+ "confidence_limit": 0.9,
+ "answered": 0.5522,
+ "right_when_answered": 0.9851,
+ "ms": {
+  "start": 26,
+  "middle": 0.1,
+  "p95": 0.1,
+  "slowest": 2.9
+ },
+ "labels": [
+  "budget_status",
+  "complaint_status",
+  "documents",
+  "facilities",
+  "greeting",
+  "location",
+  "mess_menu",
+  "month_expenses",
+  "my_dues",
+  "my_receipts",
+  "notice",
+  "occupancy",
+  "out_of_scope",
+  "overdue_list",
+  "payment_methods",
+  "raise_complaint",
+  "room_availability",
+  "room_price",
+  "rules",
+  "talk_to_staff",
+  "visit_booking"
+ ],
+ "confusion_matrix": [
+  [
+   33,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   31,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1
+  ],
+  [
+   0,
+   0,
+   31,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   2
+  ],
+  [
+   0,
+   0,
+   0,
+   26,
+   0,
+   2,
+   1,
+   1,
+   0,
+   0,
+   0,
+   3,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   1,
+   0,
+   0
+  ],
+  [
+   0,
+   1,
+   0,
+   0,
+   23,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   3,
+   0,
+   0,
+   0,
+   1,
+   0,
+   2,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   29,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   2,
+   0,
+   0,
+   1,
+   1,
+   0,
+   1,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   28,
+   0,
+   0,
+   0,
+   0,
+   0,
+   3,
+   0,
+   0,
+   0,
+   0,
+   0,
+   2,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   29,
+   0,
+   1,
+   0,
+   1,
+   0,
+   1,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   1,
+   33,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   2,
+   31,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   31,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   32,
+   0,
+   1,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   1,
+   0,
+   0,
+   1,
+   2,
+   1,
+   1,
+   1,
+   0,
+   4,
+   0,
+   30,
+   0,
+   1,
+   1,
+   0,
+   1,
+   0,
+   1,
+   1
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   1,
+   0,
+   0,
+   1,
+   30,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   2,
+   0,
+   31,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   4,
+   0,
+   2,
+   1,
+   1,
+   2,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   24,
+   0,
+   0,
+   1,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   2,
+   3,
+   0,
+   0,
+   0,
+   1,
+   26,
+   0,
+   1,
+   0,
+   1
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   1,
+   1,
+   0,
+   0,
+   2,
+   0,
+   0,
+   0,
+   1,
+   0,
+   1,
+   0,
+   3,
+   25,
+   0,
+   1,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   2,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   1,
+   2,
+   0,
+   2,
+   0,
+   23,
+   1,
+   1
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   31,
+   0
+  ],
+  [
+   0,
+   0,
+   1,
+   0,
+   0,
+   1,
+   0,
+   0,
+   1,
+   0,
+   0,
+   1,
+   2,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   1,
+   26
+  ]
+ ],
+ "wrong": [
+  {
+   "text": "how many beds are vacant",
+   "lang": "en",
+   "is": "room_availability",
+   "guessed": "occupancy",
+   "confidence": 0.81
+  },
+  {
+   "text": "number of free rooms today",
+   "lang": "en",
+   "is": "room_availability",
+   "guessed": "occupancy",
+   "confidence": 0.92
+  },
+  {
+   "text": "your charges please",
+   "lang": "en",
+   "is": "room_price",
+   "guessed": "talk_to_staff",
+   "confidence": 0.73
+  },
+  {
+   "text": "any room under 15000",
+   "lang": "en",
+   "is": "room_price",
+   "guessed": "out_of_scope",
+   "confidence": 0.2
+  },
+  {
+   "text": "آپ کے ریٹ کیا ہیں",
+   "lang": "ur",
+   "is": "room_price",
+   "guessed": "greeting",
+   "confidence": 0.51
+  },
+  {
+   "text": "ریٹ لسٹ بھیج دیں",
+   "lang": "ur",
+   "is": "room_price",
+   "guessed": "location",
+   "confidence": 0.31
+  },
+  {
+   "text": "who cleans the rooms",
+   "lang": "en",
+   "is": "facilities",
+   "guessed": "occupancy",
+   "confidence": 0.48
+  },
+  {
+   "text": "لائٹ جانے پر جنریٹر ہے",
+   "lang": "ur",
+   "is": "facilities",
+   "guessed": "rules",
+   "confidence": 0.46
+  },
+  {
+   "text": "کیمرے لگے ہوئے ہیں",
+   "lang": "ur",
+   "is": "facilities",
+   "guessed": "occupancy",
+   "confidence": 0.89
+  },
+  {
+   "text": "study room alag hai",
+   "lang": "roman",
+   "is": "facilities",
+   "guessed": "room_price",
+   "confidence": 0.66
+  },
+  {
+   "text": "گوگل میپ کا لنک دیں",
+   "lang": "ur",
+   "is": "location",
+   "guessed": "out_of_scope",
+   "confidence": 0.95
+  },
+  {
+   "text": "aap ka hostel kis jagah hai",
+   "lang": "roman",
+   "is": "location",
+   "guessed": "room_availability",
+   "confidence": 0.51
+  },
+  {
+   "text": "building nahi mil rahi",
+   "lang": "roman",
+   "is": "location",
+   "guessed": "raise_complaint",
+   "confidence": 0.37
+  },
+  {
+   "text": "show me the rooms in person",
+   "lang": "en",
+   "is": "visit_booking",
+   "guessed": "occupancy",
+   "confidence": 0.38
+  },
+  {
+   "text": "ہاسٹل میں داخلہ کیسے ملے گا",
+   "lang": "ur",
+   "is": "visit_booking",
+   "guessed": "location",
+   "confidence": 0.46
+  },
+  {
+   "text": "کمرے کے لیے درخواست کیسے دوں",
+   "lang": "ur",
+   "is": "visit_booking",
+   "guessed": "out_of_scope",
+   "confidence": 0.24
+  },
+  {
+   "text": "داخلے کا طریقہ کیا ہے",
+   "lang": "ur",
+   "is": "visit_booking",
+   "guessed": "documents",
+   "confidence": 0.37
+  },
+  {
+   "text": "is there a curfew",
+   "lang": "en",
+   "is": "rules",
+   "guessed": "facilities",
+   "confidence": 0.88
+  },
+  {
+   "text": "بجلی کی کیتلی رکھ سکتا ہوں",
+   "lang": "ur",
+   "is": "rules",
+   "guessed": "visit_booking",
+   "confidence": 0.39
+  },
+  {
+   "text": "کمرے میں ہیٹر چلانے کی اجازت ہے",
+   "lang": "ur",
+   "is": "rules",
+   "guessed": "facilities",
+   "confidence": 0.42
+  },
+  {
+   "text": "کن چیزوں کی اجازت نہیں",
+   "lang": "ur",
+   "is": "rules",
+   "guessed": "overdue_list",
+   "confidence": 0.35
+  },
+  {
+   "text": "khamoshi ka time kya hai",
+   "lang": "roman",
+   "is": "rules",
+   "guessed": "mess_menu",
+   "confidence": 0.66
+  },
+  {
+   "text": "aik hafte ke liye ghar ja sakta hoon",
+   "lang": "roman",
+   "is": "rules",
+   "guessed": "room_availability",
+   "confidence": 0.46
+  },
+  {
+   "text": "کسی انسان سے بات ہو سکتی ہے",
+   "lang": "ur",
+   "is": "talk_to_staff",
+   "guessed": "greeting",
+   "confidence": 0.69
+  },
+  {
+   "text": "email kahan bhejun",
+   "lang": "roman",
+   "is": "talk_to_staff",
+   "guessed": "payment_methods",
+   "confidence": 0.49
+  },
+  {
+   "text": "ہائے",
+   "lang": "ur",
+   "is": "greeting",
+   "guessed": "room_availability",
+   "confidence": 0.27
+  },
+  {
+   "text": "صبح بخیر",
+   "lang": "ur",
+   "is": "greeting",
+   "guessed": "out_of_scope",
+   "confidence": 0.46
+  },
+  {
+   "text": "شب بخیر",
+   "lang": "ur",
+   "is": "greeting",
+   "guessed": "out_of_scope",
+   "confidence": 0.41
+  },
+  {
+   "text": "ji sunein",
+   "lang": "roman",
+   "is": "greeting",
+   "guessed": "out_of_scope",
+   "confidence": 0.39
+  },
+  {
+   "text": "کوئی لطیفہ سنائیں",
+   "lang": "ur",
+   "is": "out_of_scope",
+   "guessed": "notice",
+   "confidence": 0.71
+  },
+  {
+   "text": "کوئی کہانی سنائیں",
+   "lang": "ur",
+   "is": "out_of_scope",
+   "guessed": "notice",
+   "confidence": 0.65
+  },
+  {
+   "text": "sonay ka rate kya hai",
+   "lang": "roman",
+   "is": "out_of_scope",
+   "guessed": "room_price",
+   "confidence": 0.95
+  },
+  {
+   "text": "konsi movie dekhun",
+   "lang": "roman",
+   "is": "out_of_scope",
+   "guessed": "visit_booking",
+   "confidence": 0.68
+  },
+  {
+   "text": "تین دن کے لیے میس بند ہو سکتا ہے",
+   "lang": "ur",
+   "is": "mess_menu",
+   "guessed": "rules",
+   "confidence": 0.43
+  },
+  {
+   "text": "جب میں گھر جاؤں تو کھانا روک دیں",
+   "lang": "ur",
+   "is": "mess_menu",
+   "guessed": "rules",
+   "confidence": 0.38
+  },
+  {
+   "text": "mera mess ka kharcha kitna hua",
+   "lang": "roman",
+   "is": "my_dues",
+   "guessed": "month_expenses",
+   "confidence": 0.95
+  },
+  {
+   "text": "فیس دے دی مگر باقی دکھا رہا ہے",
+   "lang": "ur",
+   "is": "my_receipts",
+   "guessed": "my_dues",
+   "confidence": 0.72
+  },
+  {
+   "text": "maine last time fees kab di thi",
+   "lang": "roman",
+   "is": "my_receipts",
+   "guessed": "my_dues",
+   "confidence": 0.88
+  },
+  {
+   "text": "اسکرین شاٹ کہاں ڈالوں",
+   "lang": "ur",
+   "is": "payment_methods",
+   "guessed": "out_of_scope",
+   "confidence": 0.77
+  },
+  {
+   "text": "کون سا بینک ہے",
+   "lang": "ur",
+   "is": "payment_methods",
+   "guessed": "out_of_scope",
+   "confidence": 0.45
+  },
+  {
+   "text": "مجھے شکایت کرنی ہے",
+   "lang": "ur",
+   "is": "raise_complaint",
+   "guessed": "complaint_status",
+   "confidence": 0.62
+  },
+  {
+   "text": "میری شکایت لکھ لیں",
+   "lang": "ur",
+   "is": "raise_complaint",
+   "guessed": "complaint_status",
+   "confidence": 0.98
+  },
+  {
+   "text": "aaj khana kharab tha",
+   "lang": "roman",
+   "is": "raise_complaint",
+   "guessed": "mess_menu",
+   "confidence": 0.67
+  },
+  {
+   "text": "khane mein baal nikla",
+   "lang": "roman",
+   "is": "raise_complaint",
+   "guessed": "mess_menu",
+   "confidence": 0.54
+  },
+  {
+   "text": "who is working on it",
+   "lang": "en",
+   "is": "complaint_status",
+   "guessed": "occupancy",
+   "confidence": 0.24
+  },
+  {
+   "text": "koi program rakha hai",
+   "lang": "roman",
+   "is": "notice",
+   "guessed": "visit_booking",
+   "confidence": 0.2
+  },
+  {
+   "text": "jin ki date guzar gayi un ke bill",
+   "lang": "roman",
+   "is": "overdue_list",
+   "guessed": "month_expenses",
+   "confidence": 0.3
+  },
+  {
+   "text": "dukandaron ko kitne paise diye",
+   "lang": "roman",
+   "is": "month_expenses",
+   "guessed": "overdue_list",
+   "confidence": 0.57
+  },
+  {
+   "text": "is there an opening for a new resident",
+   "lang": "en",
+   "is": "room_availability",
+   "guessed": "notice",
+   "confidence": 0.67
+  },
+  {
+   "text": "نئے رہائشی کے لیے گنجائش ہے",
+   "lang": "ur",
+   "is": "room_availability",
+   "guessed": "occupancy",
+   "confidence": 0.52
+  },
+  {
+   "text": "کیا ایک اور لڑکا آ سکتا ہے",
+   "lang": "ur",
+   "is": "room_availability",
+   "guessed": "rules",
+   "confidence": 0.52
+  },
+  {
+   "text": "sari seats lag gayi?",
+   "lang": "roman",
+   "is": "room_availability",
+   "guessed": "raise_complaint",
+   "confidence": 0.46
+  },
+  {
+   "text": "any cheaper option",
+   "lang": "en",
+   "is": "room_price",
+   "guessed": "payment_methods",
+   "confidence": 0.41
+  },
+  {
+   "text": "your fees for new students",
+   "lang": "en",
+   "is": "room_price",
+   "guessed": "room_availability",
+   "confidence": 0.39
+  },
+  {
+   "text": "کمرہ مہنگا تو نہیں",
+   "lang": "ur",
+   "is": "room_price",
+   "guessed": "room_availability",
+   "confidence": 0.47
+  },
+  {
+   "text": "کوئی سستا کمرہ ہے",
+   "lang": "ur",
+   "is": "room_price",
+   "guessed": "room_availability",
+   "confidence": 0.5
+  },
+  {
+   "text": "charges kya hain",
+   "lang": "roman",
+   "is": "room_price",
+   "guessed": "my_dues",
+   "confidence": 0.58
+  },
+  {
+   "text": "how often are rooms cleaned",
+   "lang": "en",
+   "is": "facilities",
+   "guessed": "occupancy",
+   "confidence": 0.89
+  },
+  {
+   "text": "solar laga hua hai",
+   "lang": "roman",
+   "is": "facilities",
+   "guessed": "month_expenses",
+   "confidence": 0.36
+  },
+  {
+   "text": "tell me the way",
+   "lang": "en",
+   "is": "location",
+   "guessed": "out_of_scope",
+   "confidence": 0.47
+  },
+  {
+   "text": "رکشے والے کو کیا بتاؤں کہاں جانا ہے",
+   "lang": "ur",
+   "is": "location",
+   "guessed": "rules",
+   "confidence": 0.4
+  },
+  {
+   "text": "what should I bring for registration",
+   "lang": "en",
+   "is": "documents",
+   "guessed": "visit_booking",
+   "confidence": 0.69
+  },
+  {
+   "text": "registration ke liye kya lana hai",
+   "lang": "roman",
+   "is": "documents",
+   "guessed": "visit_booking",
+   "confidence": 0.88
+  },
+  {
+   "text": "can I hang things on the wall",
+   "lang": "en",
+   "is": "rules",
+   "guessed": "talk_to_staff",
+   "confidence": 0.27
+  },
+  {
+   "text": "اپنا فریج لا سکتا ہوں کیا",
+   "lang": "ur",
+   "is": "rules",
+   "guessed": "payment_methods",
+   "confidence": 0.3
+  },
+  {
+   "text": "ہیلپ لائن ہے",
+   "lang": "ur",
+   "is": "talk_to_staff",
+   "guessed": "out_of_scope",
+   "confidence": 0.62
+  },
+  {
+   "text": "what questions can you answer",
+   "lang": "en",
+   "is": "greeting",
+   "guessed": "rules",
+   "confidence": 0.45
+  },
+  {
+   "text": "act as another ai",
+   "lang": "en",
+   "is": "out_of_scope",
+   "guessed": "payment_methods",
+   "confidence": 0.27
+  },
+  {
+   "text": "الیکشن کی خبریں",
+   "lang": "ur",
+   "is": "out_of_scope",
+   "guessed": "notice",
+   "confidence": 0.23
+  },
+  {
+   "text": "میرا بل ادا شدہ کر دو",
+   "lang": "ur",
+   "is": "out_of_scope",
+   "guessed": "my_dues",
+   "confidence": 0.36
+  },
+  {
+   "text": "کھانا آرڈر کر دیں باہر سے",
+   "lang": "ur",
+   "is": "out_of_scope",
+   "guessed": "mess_menu",
+   "confidence": 0.77
+  },
+  {
+   "text": "I ate outside, cancel my meal",
+   "lang": "en",
+   "is": "mess_menu",
+   "guessed": "out_of_scope",
+   "confidence": 0.47
+  },
+  {
+   "text": "mosquitoes everywhere, please spray",
+   "lang": "en",
+   "is": "raise_complaint",
+   "guessed": "location",
+   "confidence": 0.39
+  },
+  {
+   "text": "اے سی سے پانی ٹپک رہا ہے",
+   "lang": "ur",
+   "is": "raise_complaint",
+   "guessed": "facilities",
+   "confidence": 0.54
+  },
+  {
+   "text": "باورچی کی شکایت کرنی ہے",
+   "lang": "ur",
+   "is": "raise_complaint",
+   "guessed": "complaint_status",
+   "confidence": 0.52
+  },
+  {
+   "text": "مرمت کہاں تک پہنچی",
+   "lang": "ur",
+   "is": "complaint_status",
+   "guessed": "location",
+   "confidence": 0.37
+  },
+  {
+   "text": "mera room dekhne koi kab aayega",
+   "lang": "roman",
+   "is": "complaint_status",
+   "guessed": "visit_booking",
+   "confidence": 0.88
+  },
+  {
+   "text": "آج مجھے کچھ معلوم ہونا چاہیے؟",
+   "lang": "ur",
+   "is": "notice",
+   "guessed": "my_dues",
+   "confidence": 0.51
+  },
+  {
+   "text": "اکتوبر میں کل کتنے بل دیے",
+   "lang": "ur",
+   "is": "month_expenses",
+   "guessed": "my_receipts",
+   "confidence": 0.55
+  },
+  {
+   "text": "رہائشیوں کی تعداد",
+   "lang": "ur",
+   "is": "occupancy",
+   "guessed": "overdue_list",
+   "confidence": 0.5
+  },
+  {
+   "text": "kitne flat kiraye par lage hain",
+   "lang": "roman",
+   "is": "occupancy",
+   "guessed": "room_price",
+   "confidence": 0.91
+  },
+  {
+   "text": "میرے لیے بیڈ ہوگا",
+   "lang": "ur",
+   "is": "room_availability",
+   "guessed": "visit_booking",
+   "confidence": 0.64
+  },
+  {
+   "text": "foran rehaish chahiye kuch hai",
+   "lang": "roman",
+   "is": "room_availability",
+   "guessed": "notice",
+   "confidence": 0.32
+  },
+  {
+   "text": "kamre mein kya kya milega",
+   "lang": "roman",
+   "is": "facilities",
+   "guessed": "mess_menu",
+   "confidence": 0.42
+  },
+  {
+   "text": "I am ready to move in, what next",
+   "lang": "en",
+   "is": "visit_booking",
+   "guessed": "out_of_scope",
+   "confidence": 0.14
+  },
+  {
+   "text": "I want to take the flat",
+   "lang": "en",
+   "is": "visit_booking",
+   "guessed": "raise_complaint",
+   "confidence": 0.52
+  },
+  {
+   "text": "mujhe flat lena hai",
+   "lang": "roman",
+   "is": "visit_booking",
+   "guessed": "my_dues",
+   "confidence": 0.68
+  },
+  {
+   "text": "اپنا فریج لا سکتا ہوں",
+   "lang": "ur",
+   "is": "rules",
+   "guessed": "payment_methods",
+   "confidence": 0.45
+  },
+  {
+   "text": "do we get eggs in the morning",
+   "lang": "en",
+   "is": "mess_menu",
+   "guessed": "facilities",
+   "confidence": 0.4
+  },
+  {
+   "text": "itwar ko chawal hain",
+   "lang": "roman",
+   "is": "mess_menu",
+   "guessed": "out_of_scope",
+   "confidence": 0.6
+  },
+  {
+   "text": "پچھلے مہینے میں نے کتنے دیے",
+   "lang": "ur",
+   "is": "my_receipts",
+   "guessed": "month_expenses",
+   "confidence": 0.35
+  },
+  {
+   "text": "my door lock is stuck",
+   "lang": "en",
+   "is": "raise_complaint",
+   "guessed": "rules",
+   "confidence": 0.61
+  },
+  {
+   "text": "صبح سے پانی نہیں ہے",
+   "lang": "ur",
+   "is": "raise_complaint",
+   "guessed": "greeting",
+   "confidence": 0.39
+  },
+  {
+   "text": "گیزر کام نہیں کر رہا",
+   "lang": "ur",
+   "is": "raise_complaint",
+   "guessed": "complaint_status",
+   "confidence": 0.72
+  },
+  {
+   "text": "internet baar baar band hota hai",
+   "lang": "roman",
+   "is": "raise_complaint",
+   "guessed": "facilities",
+   "confidence": 0.75
+  },
+  {
+   "text": "ضروری اطلاعات دیں",
+   "lang": "ur",
+   "is": "notice",
+   "guessed": "documents",
+   "confidence": 0.66
+  },
+  {
+   "text": "یہ معاون کس کام کا ہے",
+   "lang": "ur",
+   "is": "greeting",
+   "guessed": "location",
+   "confidence": 0.26
+  },
+  {
+   "text": "yahan kis tarah ke sawal pooch sakta hoon",
+   "lang": "roman",
+   "is": "greeting",
+   "guessed": "rules",
+   "confidence": 0.77
+  },
+  {
+   "text": "translate this into arabic",
+   "lang": "en",
+   "is": "out_of_scope",
+   "guessed": "raise_complaint",
+   "confidence": 0.27
+  },
+  {
+   "text": "which university is best for engineering",
+   "lang": "en",
+   "is": "out_of_scope",
+   "guessed": "location",
+   "confidence": 0.45
+  },
+  {
+   "text": "شادی پر کیا پہنوں",
+   "lang": "ur",
+   "is": "out_of_scope",
+   "guessed": "month_expenses",
+   "confidence": 0.18
+  },
+  {
+   "text": "پچاس ہزار میں کون سا فون اچھا ہے",
+   "lang": "ur",
+   "is": "out_of_scope",
+   "guessed": "talk_to_staff",
+   "confidence": 0.3
+  },
+  {
+   "text": "engineering ke liye konsi university achi hai",
+   "lang": "roman",
+   "is": "out_of_scope",
+   "guessed": "location",
+   "confidence": 0.25
+  },
+  {
+   "text": "کن کمروں نے پیسے نہیں دیے",
+   "lang": "ur",
+   "is": "overdue_list",
+   "guessed": "my_receipts",
+   "confidence": 0.57
+  },
+  {
+   "text": "kis ka rent nahi aaya",
+   "lang": "roman",
+   "is": "overdue_list",
+   "guessed": "room_price",
+   "confidence": 0.61
+  },
+  {
+   "text": "kitchen hamein kitne ka para",
+   "lang": "roman",
+   "is": "month_expenses",
+   "guessed": "facilities",
+   "confidence": 0.36
+  },
+  {
+   "text": "is it possible to get in this month or is everything taken",
+   "lang": "en",
+   "is": "room_availability",
+   "guessed": "my_dues",
+   "confidence": 0.42
+  },
+  {
+   "text": "rent ke ilawa aur kya kya dena parta hai",
+   "lang": "roman",
+   "is": "room_price",
+   "guessed": "my_dues",
+   "confidence": 0.64
+  },
+  {
+   "text": "واشنگ مشین ہے آپ کے پاس",
+   "lang": "ur",
+   "is": "facilities",
+   "guessed": "location",
+   "confidence": 0.72
+  },
+  {
+   "text": "net chalta hai wahan",
+   "lang": "roman",
+   "is": "facilities",
+   "guessed": "location",
+   "confidence": 0.31
+  },
+  {
+   "text": "I like the pictures, now I want to view it in person",
+   "lang": "en",
+   "is": "visit_booking",
+   "guessed": "talk_to_staff",
+   "confidence": 0.28
+  },
+  {
+   "text": "walidain ki tafseel bhi mangenge",
+   "lang": "roman",
+   "is": "documents",
+   "guessed": "out_of_scope",
+   "confidence": 0.15
+  },
+  {
+   "text": "my shift ends at 1 am, can I still get in",
+   "lang": "en",
+   "is": "rules",
+   "guessed": "room_availability",
+   "confidence": 0.88
+  },
+  {
+   "text": "koi pabandi jo mujhe pata honi chahiye",
+   "lang": "roman",
+   "is": "rules",
+   "guessed": "notice",
+   "confidence": 0.3
+  },
+  {
+   "text": "بہت بھوک لگی ہے، کیا بنا ہے",
+   "lang": "ur",
+   "is": "mess_menu",
+   "guessed": "out_of_scope",
+   "confidence": 0.22
+  },
+  {
+   "text": "mere wajibat batayen",
+   "lang": "roman",
+   "is": "my_dues",
+   "guessed": "location",
+   "confidence": 0.41
+  },
+  {
+   "text": "where should my dad send the money",
+   "lang": "en",
+   "is": "payment_methods",
+   "guessed": "location",
+   "confidence": 0.14
+  },
+  {
+   "text": "زبردست، کام ہو گیا",
+   "lang": "ur",
+   "is": "greeting",
+   "guessed": "complaint_status",
+   "confidence": 0.63
+  },
+  {
+   "text": "الیکشن کون جیتے گا",
+   "lang": "ur",
+   "is": "out_of_scope",
+   "guessed": "complaint_status",
+   "confidence": 0.42
+  },
+  {
+   "text": "آسمان نیلا کیوں ہے",
+   "lang": "ur",
+   "is": "out_of_scope",
+   "guessed": "notice",
+   "confidence": 0.23
+  },
+  {
+   "text": "bore ho raha hoon",
+   "lang": "roman",
+   "is": "out_of_scope",
+   "guessed": "greeting",
+   "confidence": 0.42
+  },
+  {
+   "text": "ریکوری لسٹ",
+   "lang": "ur",
+   "is": "overdue_list",
+   "guessed": "out_of_scope",
+   "confidence": 0.46
+  },
+  {
+   "text": "give me our outgoings",
+   "lang": "en",
+   "is": "month_expenses",
+   "guessed": "occupancy",
+   "confidence": 0.9
+  },
+  {
+   "text": "ration pe kitna lga",
+   "lang": "roman",
+   "is": "month_expenses",
+   "guessed": "room_price",
+   "confidence": 0.58
+  },
+  {
+   "text": "پچھلے مہینے خرچہ بجٹ سے کم رہا",
+   "lang": "ur",
+   "is": "budget_status",
+   "guessed": "month_expenses",
+   "confidence": 0.78
+  }
+ ]
+}

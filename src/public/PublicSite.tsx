@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { api } from '../shared/api.ts';
+import { AssistantButton } from '../shared/AssistantButton.tsx';
 import { LangContext, useLang, useLangState } from '../shared/lang.ts';
 import { URDU } from './urdu.ts';
 
 interface Photo { id: number; type_id: number | null; caption: string; width: number; height: number; hero: number; widths: number[] }
 interface RoomType { id: number; kind: 'Hostel' | 'Flat'; name: string; description: string; features: string[]; price: number | null; free: number | null }
 interface Item { id: number; kind: 'facility' | 'rule' | 'faq'; title: string; body: string }
-export type SiteData = Record<`${'brand' | 'contact' | 'site'}.${string}`, string | null> & { free: { hostel: number | null; flat: number | null } | null; photos: Photo[]; types: RoomType[]; items: Item[] };
+export type SiteData = Record<`${'brand' | 'contact' | 'site'}.${string}`, string | null> & { 'assistant.enabled': boolean; free: { hostel: number | null; flat: number | null } | null; photos: Photo[]; types: RoomType[]; items: Item[] };
 
 const price = (paisa: number) => `PKR ${(paisa / 100).toLocaleString('en-US')}`;
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
@@ -124,6 +125,7 @@ function Page({ site }: { site: SiteData }) {
     </main>
     <footer><div><p className="name">{site['brand.name']}</p>{site['contact.address'] && <p dir="auto">{site['contact.address']}</p>}<p className="direct">{contacts}{email && <a href={`mailto:${email}`}>{email}</a>}</p></div>
       <p className="direct"><a href="/portal">{t('Resident sign in')}</a><a href="/admin">{t('Staff sign in')}</a></p></footer>
+    {site['assistant.enabled'] && <AssistantButton who="visitor" label={t('Ask a question')} lang={lang} className="ask-button" />}
   </>;
 }
 export function PublicSite({ site }: { site: SiteData }) { return <LangContext.Provider value={useLangState(URDU)}><Page site={site} /></LangContext.Provider>; }
