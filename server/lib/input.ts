@@ -47,6 +47,8 @@ interface ListOptions {
   search: string[];
   where?: string[];
   args?: SQLInputValue[];
+  /** Values for placeholders in `select`, which the count query does not use. */
+  selectArgs?: SQLInputValue[];
   /** The only names a caller may sort by, and the fixed SQL each stands for. */
   sorts: Record<string, string>;
   defaultSort: [name: string, dir: 'asc' | 'desc'];
@@ -64,6 +66,6 @@ export function list<T = Row>(db: Db, query: z.output<typeof listQuery>, o: List
   const filter = where.length ? ` WHERE ${where.join(' AND ')}` : '';
   const total = db.one<{ n: number }>(`SELECT count(*) n FROM ${o.from}${filter}`, ...args)!.n;
   const items = db.all<T>(`SELECT ${o.select} FROM ${o.from}${filter} ORDER BY ${o.sorts[name]} ${dir},${o.id} ${dir} LIMIT ? OFFSET ?`,
-    ...args, query.pageSize, (query.page - 1) * query.pageSize);
+    ...(o.selectArgs ?? []), ...args, query.pageSize, (query.page - 1) * query.pageSize);
   return { items, total, page: query.page, pageSize: query.pageSize };
 }

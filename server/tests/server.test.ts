@@ -43,14 +43,14 @@ test('setup, sign-in, records, capacity, fees, history and restart', { timeout: 
     await c.call('/units/1', 'PUT', { ...unit, maintenance: true }, 400);
     await c.call('/bookings/1', 'PUT', { ...booking, status: 'Cancelled' });
     await c.call('/bookings', 'POST', { ...booking, student_id: 2 }, 201);
-    const fee = { student_id: 1, month: '2026-10', amount: 18000, paid: 5000, reference: 'Receipt 1' };
-    await c.call('/fees', 'POST', fee, 201);
-    await c.call('/fees', 'POST', fee, 409);
-    await c.call('/fees/1', 'PUT', { ...fee, paid: 19000 }, 400);
-    await c.call('/fees/1', 'PUT', { ...fee, paid: 18000 });
+    const pay = { student_id: 1, amount: 5000, date: '2026-10-05', method: 'Cash', reference: 'Receipt 1', request_key: 'k'.repeat(20) };
+    await c.call('/students/1/plan', 'POST', { kind: 'rent', amount: 18000, starts_on: '2026-10-01', prorate: true }, 201);
+    await c.call('/payments', 'POST', pay, 201);
+    await c.call('/payments', 'POST', { ...pay, amount: -1, request_key: 'j'.repeat(20) }, 400);
     await c.call('/students/1', 'DELETE', {}, 409);
     await c.call('/inquiries', 'POST', { name: 'Visitor', phone: '03000000000', message: 'Studio flat' }, 201);
-    assert.equal((await c.call('/fees')).items[0].paid, 1800000);
+    assert.equal((await c.call('/payments')).items[0].amount, 500000);
+    assert.equal((await c.call('/students/1/account')).credit, 500000);
     assert.equal((await c.call('/inquiries')).total, 1);
 
     const second = spawnSync(node[0], [...node[1], 'server/main.ts'], { cwd: ROOT, env: { ...env, PORT: '3100' }, encoding: 'utf8' });

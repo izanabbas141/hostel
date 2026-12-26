@@ -95,7 +95,7 @@ test('the owner signs in, protects the account and runs the records', { timeout:
   await page.getByRole('button', { name: 'Discard them' }).click();
   await page.getByRole('dialog').waitFor({ state: 'detached' });
 
-  await page.getByRole('link', { name: 'Residents' }).click();
+  await page.getByRole('link', { name: 'Residents', exact: true }).click();
   for (const name of ['Demo Resident One', 'Demo Resident Two']) {
     await page.getByRole('button', { name: 'Add resident' }).click();
     await page.getByLabel('Full name').fill(name);
@@ -112,17 +112,118 @@ test('the owner signs in, protects the account and runs the records', { timeout:
   await page.getByLabel('Check-in').fill(today());
   await page.getByLabel('Check-out').fill(addDays(today(), 5));
   await save();
+});
 
-  await page.getByRole('link', { name: 'Fees' }).click();
-  await page.getByRole('button', { name: 'Add monthly fee' }).click();
-  await page.getByLabel('Resident', { exact: true }).selectOption({ index: 1 });
-  await page.getByLabel('Month', { exact: true }).fill(today().slice(0, 7));
-  await page.getByLabel('Total fee').fill('27000');
-  await page.getByLabel('Total received so far').fill('10000');
+/** Page sizes of a PDF in millimetres, as the browser would send them to a printer. */
+async function printed() {
+  const pdf = (await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1');
+  return [...pdf.matchAll(/\/MediaBox\s*\[\s*[\d.]+\s+[\d.]+\s+([\d.]+)\s+([\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])].map((n) => Math.round((n * 25.4) / 72)));
+}
+
+test('fees: plan, invoice, one-screen payment, printing, dues, approval and check-out', { timeout: 240_000 }, async () => {
+  const dialog = page.getByRole('dialog');
+  await page.addInitScript(() => { (window as any).printCalls = 0; window.print = () => { (window as any).printCalls++; }; });
+  await page.goto(h.base + '/admin');
+  await page.getByRole('link', { name: 'Invoices', exact: true }).click();
+  await page.getByRole('link', { name: 'Create monthly invoices' }).click();
+  await page.getByText('1 resident not ready').waitFor();
+  await accessible('create invoices, waiting'); await fits('create invoices, waiting');
+  await page.getByRole('link', { name: 'Open fee plan' }).click();
+  await page.getByText('No fee plan yet').waitFor();
+  await page.getByRole('button', { name: 'Add to plan' }).click();
+  assert.equal(await dialog.getByLabel(/^Price/).inputValue(), '18000', 'the room rate is suggested');
+  await accessible('fee plan form');
   await save();
-  await page.getByText('Partly paid', { exact: true }).last().waitFor();
-  assert.ok(await page.getByText('PKR 17,000').isVisible());
-  await accessible('fees'); await fits('fees'); await shot('fees');
+  await page.getByText('Added to the plan.').waitFor();
+
+  await page.getByRole('link', { name: 'Invoices', exact: true }).click();
+  await page.getByRole('link', { name: 'Create monthly invoices' }).click();
+  await page.getByText(/Ready: 1 invoice/).waitFor();
+  assert.ok(await page.getByRole('button', { name: 'Issue 1 invoice' }).isDisabled(), 'a due date is needed first');
+  await page.getByLabel(/^Due date/).fill(addDays(today(), 3));
+  await accessible('create invoices'); await fits('create invoices'); await shot('create-invoices');
+  await page.getByRole('button', { name: 'Issue 1 invoice' }).click();
+  await page.getByRole('link', { name: 'INV-000001' }).click();
+  await page.getByRole('heading', { name: 'INV-000001' }).waitFor();
+  await page.getByRole('button', { name: 'Add a charge' }).click();
+  await dialog.getByLabel('What is it for?').fill('Demo laundry');
+  await dialog.getByLabel('Amount').fill('7000');
+  await save();
+  await page.getByText('Charge added.').waitFor();
+  await accessible('invoice'); await fits('invoice'); await shot('invoice');
+  const total = h.db.one<any>('SELECT total FROM invoices WHERE id=1')!.total as number;
+
+  // Recording a cash payment takes one screen: find the resident, enter the amount, save and print.
+  await page.getByRole('link', { name: 'Payments', exact: true }).click();
+  await page.getByRole('link', { name: 'Record payment' }).click();
+  await page.getByRole('button', { name: 'Save and print' }).click();
+  await page.getByText('This is required.').first().waitFor();
+  await page.getByLabel('Resident', { exact: true }).selectOption({ label: 'Demo Resident One, 0300 0000000' });
+  await page.getByLabel('Amount received').fill('5000');
+  await page.getByText('will still be due').waitFor();
+  assert.equal(await page.getByText('This is required.').count(), 0, 'the error goes away once the field is filled');
+  page.once('dialog', (d) => void d.dismiss());
+  await page.getByRole('link', { name: 'Home' }).click();
+  assert.equal(await page.getByLabel('Amount received').inputValue(), '5000', 'an unsaved payment is not lost by a stray click');
+  await accessible('record payment'); await fits('record payment'); await shot('record-payment');
+  await page.getByRole('button', { name: 'Save and print' }).dblclick();
+  await page.getByRole('heading', { name: 'Payment receipt' }).waitFor();
+  await page.waitForFunction(() => (window as any).printCalls === 1);
+  assert.equal(h.db.one<any>('SELECT count(*) n FROM payments')!.n, 1, 'a double click records one payment');
+  assert.equal(h.db.one<any>('SELECT total-paid b FROM invoices WHERE id=1')!.b, total - 500_000);
+  await accessible('receipt'); await fits('receipt'); await shot('receipt-thermal');
+  let sizes = await printed();
+  assert.equal(sizes.length, 1, 'a thermal receipt is one page'); assert.equal(sizes[0]![0], 80);
+  await page.getByLabel('Paper').selectOption('a4');
+  sizes = await printed();
+  assert.deepEqual(sizes, [[210, 297]], 'an A4 receipt is one page');
+  await shot('receipt-a4');
+  await page.goto(h.base + '/admin/print/invoice/1');
+  await page.getByRole('heading', { name: 'Invoice' }).waitFor();
+  assert.deepEqual(await printed(), [[210, 297]]);
+  await accessible('printed invoice'); await shot('invoice-a4');
+
+  await page.goto(h.base + '/admin/dues');
+  await page.getByRole('button', { name: 'Prepare a reminder for Demo Resident One' }).waitFor();
+  await accessible('dues'); await fits('dues'); await shot('dues');
+  await page.getByRole('button', { name: 'Prepare a reminder for Demo Resident One' }).click();
+  await dialog.getByLabel('Language').selectOption('ur');
+  await page.waitForFunction(() => /السلام/.test((document.getElementById('reminder') as HTMLTextAreaElement).value));
+  assert.match((await dialog.getByRole('link', { name: 'Open in WhatsApp' }).getAttribute('href'))!, /^https:\/\/wa\.me\/923000000000\?text=/);
+  await accessible('reminder'); await shot('reminder-urdu');
+  await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
+
+  // A discount and a reversal by the owner need a reason and take effect at once.
+  await page.getByRole('link', { name: 'Payments', exact: true }).click();
+  await page.getByRole('button', { name: 'Reverse R-000001' }).click();
+  await dialog.getByLabel('Reason').fill('Demo wrong resident');
+  await save('Reverse payment');
+  await page.getByText('Payment reversed.').waitFor();
+  await page.getByText('Reverses R-000001').waitFor();
+  await accessible('payments'); await fits('payments'); await shot('payments');
+  await page.getByRole('link', { name: 'Approvals', exact: true }).click();
+  await page.getByText('Demo wrong resident').waitFor();
+  await accessible('approvals'); await fits('approvals');
+
+  await page.getByRole('link', { name: 'Residents', exact: true }).click();
+  await page.getByRole('link', { name: 'Demo Resident One' }).click();
+  await page.getByRole('button', { name: 'Receive deposit' }).click();
+  await dialog.getByLabel('Amount').fill('50000');
+  await save();
+  await page.getByText('Deposit saved.').waitFor();
+  await page.getByRole('link', { name: 'D-000001' }).waitFor();
+  await accessible('resident'); await fits('resident'); await shot('resident');
+  await page.getByRole('link', { name: 'Settle at check-out' }).click();
+  await page.getByRole('button', { name: 'Add a deduction' }).click();
+  await page.getByLabel('Reason').fill('Demo broken lock');
+  await page.getByLabel('Amount').fill('1500');
+  await accessible('settlement'); await fits('settlement'); await shot('settlement');
+  await page.getByRole('button', { name: /Save and refund/ }).click();
+  await page.getByRole('heading', { name: 'Check-out settlement' }).waitFor();
+  const s = h.db.one<any>('SELECT * FROM settlements')!;
+  assert.deepEqual([s.deposit, s.dues, s.deductions, s.refund], [5_000_000, total, 150_000, 5_000_000 - total - 150_000]);
+  await accessible('settlement slip'); await shot('settlement-slip');
+  await page.getByRole('link', { name: 'Back' }).click();
 });
 
 test('a website inquiry reaches the dashboard', { timeout: 120_000 }, async () => {
@@ -184,9 +285,11 @@ test('owner pages work, and a warden sees only what the role allows', { timeout:
   await page.getByRole('button', { name: 'Save new password' }).click();
   await page.getByRole('heading', { name: 'Hello, demo.warden' }).waitFor();
   assert.equal(await page.getByRole('link', { name: /Users|Settings|Backups|Audit log/ }).count(), 0);
-  await page.getByRole('link', { name: 'Fees' }).click();
-  await page.getByText('PKR 27,000').waitFor();
-  assert.equal(await page.getByRole('button', { name: /Add|Edit/ }).count(), 0);
+  assert.equal(await page.getByRole('link', { name: /Invoices|Payments|Approvals/ }).count(), 0);
+  await page.getByRole('link', { name: 'Dues', exact: true }).click();
+  await page.getByText('Nobody owes anything.').waitFor();
+  await page.goto(h.base + '/admin/print/receipt/1');
+  await page.getByText('your role cannot open it').waitFor();
   await page.goto(h.base + '/admin/users');
   await page.getByText('your role cannot open it').waitFor();
 });

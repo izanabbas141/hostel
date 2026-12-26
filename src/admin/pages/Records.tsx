@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../../shared/api.ts';
 import { useSession } from '../AdminApp.tsx';
 import { DataTable, type Column, type Filter } from '../DataTable.tsx';
-import { Badge, ConfirmDialog, FormDialog, money, PageHead, Problem, showDate, showMonth, showTime, useNotice, type FieldSpec, type Values } from '../ui.tsx';
+import { Badge, ConfirmDialog, FormDialog, money, PageHead, Problem, showDate, showTime, useNotice, type FieldSpec, type Values } from '../ui.tsx';
 
 const rupees = (paisa: number) => String(paisa / 100);
 type Row = Values & { id: number };
@@ -26,7 +27,7 @@ function RecordPage(p: {
     {open && <FormDialog title={open.row ? `Edit ${p.noun}` : p.add} fields={p.fields(open.row)} initial={open.row ? p.edit(open.row) : p.blank} note={p.note} onClose={() => setOpen(null)}
       onSave={async (v) => { await api(p.endpoint + (open.row ? `/${open.row.id}` : ''), open.row ? 'PUT' : 'POST', v); done(open.row ? 'Changes saved.' : 'Added.'); }} />}
     {removing && <ConfirmDialog title={`Delete ${p.label(removing)}?`} action="Delete" danger onClose={() => setRemoving(null)}
-      onConfirm={async () => { await api(`${p.endpoint}/${removing.id}`, 'DELETE'); done('Deleted.'); }}>This cannot be undone. A record that is used by a booking or a fee cannot be deleted.</ConfirmDialog>}
+      onConfirm={async () => { await api(`${p.endpoint}/${removing.id}`, 'DELETE'); done('Deleted.'); }}>This cannot be undone. A record that is used by a booking or an invoice cannot be deleted.</ConfirmDialog>}
   </>;
 }
 
@@ -55,7 +56,7 @@ export function Residents() {
   return <RecordPage title="Residents" endpoint="/students" add="Add resident" noun="resident" writable={can('students.write')} removable label={(r) => r.name}
     search="Search by name, phone or email" empty="No residents yet."
     columns={[
-      { id: 'name', header: 'Resident', sort: 'name', cell: (s) => <strong>{s.name}</strong> },
+      { id: 'name', header: 'Resident', sort: 'name', cell: (s) => <Link to={`/residents/${s.id}`}><strong>{s.name}</strong></Link> },
       { id: 'phone', header: 'Phone', cell: (s) => <a href={`tel:${s.phone.replace(/[^\d+]/g, '')}`}>{s.phone}</a> },
       { id: 'unit', header: 'Room today', cell: (s) => s.unit_name ?? 'None' },
       { id: 'email', header: 'Email', cell: (s) => s.email || 'Not given' },
@@ -81,23 +82,6 @@ export function Bookings() {
       { name: 'start', label: 'Check-in', type: 'date' }, { name: 'end', label: 'Check-out', type: 'date', help: 'The space is free again on this day.' }, { name: 'status', label: 'Status', type: 'select', options: STATUSES }]}
     note="Bookings are kept as history. Cancel or complete one to free its space."
     blank={{ student_id: '', unit_id: '', start: '', end: '', status: 'Confirmed' }} edit={(b) => ({ student_id: String(b.student_id), unit_id: String(b.unit_id), start: b.start, end: b.end, status: b.status })} />;
-}
-
-export function Fees() {
-  const { can } = useSession();
-  return <RecordPage title="Fees" endpoint="/fees" add="Add monthly fee" noun="monthly fee" writable={can('fees.write')} label={(f) => `${showMonth(f.month)} fee for ${f.student_name}`}
-    search="Search by resident, month or reference" empty="No fees recorded yet." filters={[{ name: 'status', label: 'Status', options: [['Paid', 'Paid'], ['Partial', 'Partly paid'], ['Unpaid', 'Unpaid']] }]}
-    columns={[
-      { id: 'resident', header: 'Resident', sort: 'resident', cell: (f) => <strong>{f.student_name}</strong> }, { id: 'month', header: 'Month', sort: 'month', cell: (f) => showMonth(f.month) },
-      { id: 'amount', header: 'Fee', sort: 'amount', money: true, cell: (f) => money(f.amount) }, { id: 'paid', header: 'Received', sort: 'paid', money: true, cell: (f) => money(f.paid) },
-      { id: 'balance', header: 'Balance', sort: 'balance', money: true, cell: (f) => money(f.balance) },
-      { id: 'status', header: 'Status', cell: (f) => <span className={`badge ${{ Paid: 'good', Partial: 'warn', Unpaid: 'bad' }[f.status as string]}`}>{f.status === 'Partial' ? 'Partly paid' : f.status}</span> },
-      { id: 'reference', header: 'Reference', cell: (f) => f.reference || 'None' },
-    ]}
-    fields={(row) => [residentField(row), { name: 'month', label: 'Month', type: 'month' }, { name: 'amount', label: 'Total fee', type: 'money' }, { name: 'paid', label: 'Total received so far', type: 'money' }, { name: 'reference', label: 'Receipt or payment reference', optional: true }]}
-    note={can('fees.reduce') ? 'Enter everything received for this month so far, not only the latest payment.' : 'Enter everything received for this month so far. Only the owner can lower a fee or a received amount.'}
-    blank={{ student_id: '', month: '', amount: '', paid: '0', reference: '' }}
-    edit={(f) => ({ student_id: String(f.student_id), month: f.month, amount: rupees(f.amount), paid: rupees(f.paid), reference: f.reference })} />;
 }
 
 export function Inquiries() {

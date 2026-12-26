@@ -8,14 +8,21 @@ before(async () => { h = await harness(); });
 after(() => h.close());
 
 // Written out from the approved permission table, not read from the code it checks.
-const O: Role[] = ['owner'], OM: Role[] = ['owner', 'manager'], OMW: Role[] = ['owner', 'manager', 'warden'];
+const R: Role[] = ['resident'], O: Role[] = ['owner'], OM: Role[] = ['owner', 'manager'], OMW: Role[] = ['owner', 'manager', 'warden'];
 const OMA: Role[] = ['owner', 'manager', 'accountant'], STAFF: Role[] = ['owner', 'manager', 'accountant', 'warden'];
 const EXPECTED: Record<string, Role[]> = {
   'GET /api/dashboard': STAFF,
   'GET /api/units': STAFF, 'GET /api/units/:id': STAFF, 'POST /api/units': OM, 'PUT /api/units/:id': OM, 'DELETE /api/units/:id': OM,
   'GET /api/students': STAFF, 'GET /api/students/:id': STAFF, 'POST /api/students': OM, 'PUT /api/students/:id': OM, 'DELETE /api/students/:id': OM,
   'GET /api/bookings': STAFF, 'GET /api/bookings/:id': STAFF, 'POST /api/bookings': OM, 'PUT /api/bookings/:id': OM,
-  'GET /api/fees': STAFF, 'GET /api/fees/:id': STAFF, 'POST /api/fees': OMA, 'PUT /api/fees/:id': OMA,
+  'POST /api/students/:id/plan': OMA, 'POST /api/plan-items/:id/prices': OMA, 'POST /api/plan-items/:id/end': OMA, 'PUT /api/plan-items/:id/readings': OMA,
+  'GET /api/invoices': OMA, 'GET /api/invoices/:id': OMA, 'GET /api/invoice-runs/preview': OMA, 'POST /api/invoice-runs': OMA, 'POST /api/invoices/:id/issue': OMA,
+  'POST /api/invoices/:id/charges': OMA, 'PUT /api/invoices/:id/due-date': OMA, 'POST /api/invoices/:id/discard': OMA, 'GET /api/late-fees': OMA, 'POST /api/late-fees': OMA,
+  'GET /api/payments': OMA, 'GET /api/payments/:id': OMA, 'POST /api/payments': OMA, 'GET /api/students/:id/account': OMA,
+  'POST /api/deposits': OMA, 'GET /api/deposits/:id': OMA, 'GET /api/students/:id/settlement': OMA, 'POST /api/students/:id/settlement': OMA, 'GET /api/settlements/:id': OMA,
+  'GET /api/approvals': OMA, 'POST /api/approvals': OMA, 'POST /api/approvals/:id/decision': O,
+  'GET /api/dues': STAFF, 'GET /api/dues/:id/reminders': STAFF,
+  'GET /api/me/account': R, 'GET /api/me/invoices': R, 'GET /api/me/invoices/:id': R, 'GET /api/me/payments': R, 'GET /api/me/payments/:id': R,
   'GET /api/inquiries': OMW, 'PUT /api/inquiries/:id': OMW,
   'GET /api/users': O, 'POST /api/users': O, 'PUT /api/users/:id': O, 'POST /api/users/:id/password': O, 'POST /api/users/:id/authenticator-reset': O,
   'GET /api/settings': O, 'PUT /api/settings': O, 'GET /api/audit': O, 'GET /api/backups': O, 'POST /api/backups': O,
@@ -38,20 +45,6 @@ test('every role is checked against every restricted endpoint', async () => {
     }
   }
   assert.equal(checked, restricted.length * 6);
-});
-
-test('only the owner can lower a fee, a received amount, or move a record', async () => {
-  const owner = await h.as('owner'), s = await owner.call('/students', 'POST', { name: 'F', phone: '0' }, 201), other = await owner.call('/students', 'POST', { name: 'G', phone: '0' }, 201);
-  const fee = { student_id: s.id, month: '2026-10', amount: 18000, paid: 5000, reference: '' };
-  for (const role of ['manager', 'accountant'] as const) {
-    const c = await h.as(role), { id } = await c.call('/fees', 'POST', { ...fee, month: role === 'manager' ? '2026-10' : '2026-11' }, 201);
-    const base = { ...fee, month: role === 'manager' ? '2026-10' : '2026-11' };
-    await c.call(`/fees/${id}`, 'PUT', { ...base, paid: 6000 });
-    await c.call(`/fees/${id}`, 'PUT', { ...base, paid: 5999.99 }, 403);
-    await c.call(`/fees/${id}`, 'PUT', { ...base, paid: 6000, amount: 17000 }, 403);
-    await c.call(`/fees/${id}`, 'PUT', { ...base, paid: 6000, student_id: other.id }, 403);
-    await owner.call(`/fees/${id}`, 'PUT', { ...base, paid: 5000 });
-  }
 });
 
 test('changes record who, what, before and after, without secrets', async () => {

@@ -7,6 +7,7 @@ import { parse } from '../lib/input.ts';
 
 export const settingsRoutes: Module = (app, { db }) => {
   app.get('/api/site', { config: { access: 'public' } }, () => publicSettings(db));
+  app.get('/api/print-settings', { config: { access: 'full' } }, () => ({ thermal_mm: getSetting(db, 'print.thermal_mm') }));
   app.get('/api/settings', { config: { access: 'settings.manage' } }, () => Object.fromEntries(SETTING_KEYS.map((k) => [k, getSetting(db, k)])));
 
   /** Saves only the settings that are sent. An empty value makes an optional setting unset again. */

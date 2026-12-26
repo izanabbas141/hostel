@@ -2,7 +2,7 @@
 
 Public website and private hostel dashboard. Records are kept in one SQLite file on your computer or server. No separate database is needed.
 
-**Status:** stage 1 of 6 (foundation) is built. Fees still use the version 1 monthly records. Invoices, payment records, expenses, the resident portal and the assistant come in later stages.
+**Status:** stages 1 (foundation) and 2 (fees) of 6 are built. Expenses, budgets and reports, the resident portal, the new public design and the assistant come in later stages.
 
 ## Start on Windows
 
@@ -38,8 +38,9 @@ The server checks every request. Hiding a button is only a convenience.
 |---|---|---|---|---|---|
 | Users, settings, audit log, backups | Full | No | No | No | No |
 | Rooms, residents, bookings | Full | Full | View | View | No |
-| Fees | Full | Add, raise | Add, raise | View | No |
-| Lower a fee or a received amount | Yes | No | No | No | No |
+| Fee plans, invoices, payments, deposits | Full | Full | Full | No | Own, view |
+| Dues and reminders | Full | Full | Full | View | Own, view |
+| Reverse a payment or deposit, give a discount, cancel an invoice | Approve | Ask | Ask | No | No |
 | Inquiries | Full | Full | No | View, set status | No |
 
 Resident accounts are supported by the server, but the resident portal opens in stage 4. Owners and accountants must use an authenticator app. It is optional for others, on the My account page.
@@ -55,6 +56,21 @@ $env:ADMIN_PASSWORD="your new long password"
 npm run setup
 Remove-Item Env:ADMIN_USERNAME, Env:ADMIN_PASSWORD
 ```
+
+## Fees, month by month
+
+1. **Settings, once:** the usual due day, grace days, late fee and rounding. Each one stays "not set" until the owner fills it in, and the page says what happens until then.
+2. **Fee plan, once for each resident:** open the resident and choose "Add to plan". Rent, mess and other items can be the same every month or charged by meter reading. A new price has a start date, so invoices already made never change.
+3. **Every month:** Invoices, "Create monthly invoices". Check the preview, then issue. It covers residents with a confirmed booking in that month. Running it twice does not make a second invoice.
+4. **When money arrives:** "Record payment". It pays the oldest invoice first, unless you start from one invoice. Anything extra is kept as credit and used on the next invoice.
+5. **Following up:** Dues shows who owes and for how long. A reminder opens in WhatsApp in English, Urdu or Roman Urdu, and you send it yourself.
+6. **Check-out:** "Settle at check-out" on the resident's page takes unpaid fees and deductions from the deposit and prints a slip. It cannot be undone.
+
+Payments are never edited or deleted. A mistake is corrected with a linked reversal and a reason, and receipt numbers have no gaps. Deposits are the resident's own money and are never counted as fees.
+
+Receipts and invoices print on A4 or thermal paper (58 or 80 mm). To get a PDF, choose "Save as PDF" in the print window.
+
+Upgrading from version 1 turns each monthly fee into one invoice and, if something was received, one payment marked "Imported". Their due and payment dates show as not recorded, because version 1 did not keep them. The old table is kept, read-only, as `fees_v1`.
 
 ## Backups
 
@@ -104,7 +120,7 @@ TRUST_PROXY=127.0.0.1
 ## Where things are
 
 - `shared/` holds the name and the permission table, used by both sides.
-- `server/modules/` has one file for each area: sign-in, users, rooms, residents, bookings, fees, inquiries, settings, audit log, backups.
+- `server/modules/` has one file for each area: sign-in, users, rooms, residents, bookings, inquiries, settings, audit log, backups. `billing/` has fee plans, invoices, payments, approvals and dues.
 - `server/db/migrations/` has numbered database changes. Never edit one that has been applied. Add a new one.
 - `server/cli/` has the setup, backup and restore commands.
 - `src/public/` is the website and `src/admin/` is the dashboard.

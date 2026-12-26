@@ -6,7 +6,7 @@ import { Badge, ConfirmDialog, Field, FormDialog, PageHead, Problem, ROLE_NAMES,
 
 type Row = Values & { id: number };
 const STAFF = ['owner', 'manager', 'accountant', 'warden'].map((r) => [r, ROLE_NAMES[r]!] as const);
-const ROLE_HELP = 'Managers run rooms, residents and bookings. Accountants record fees. Wardens can view records and answer inquiries. Owners can do everything.';
+const ROLE_HELP = 'Managers run rooms, residents and bookings. Accountants handle invoices and payments. Wardens can view records and dues, and answer inquiries. Owners can do everything.';
 
 export function People() {
   const { user } = useSession(), [open, setOpen] = useState<{ kind: 'add' | 'edit' | 'password' | 'phone'; row?: Row } | null>(null), [turn, setTurn] = useState(0), [notice, say] = useNotice();
@@ -43,14 +43,24 @@ const GROUPS: { title: string; fields: FieldSpec[] }[] = [
   { title: 'Contact details on the website', fields: [
     { name: 'contact.phone', label: 'Phone', optional: true }, { name: 'contact.whatsapp', label: 'WhatsApp number', optional: true, help: 'Digits only with the country code, such as 923000000000.' },
     { name: 'contact.email', label: 'Email', type: 'email', optional: true }, { name: 'contact.address', label: 'Address', optional: true }, { name: 'contact.maps_url', label: 'Google Maps link', optional: true }] },
+  { title: 'Fees', fields: [
+    { name: 'fees.due_day', label: 'Usual due day of the month', type: 'number', optional: true, help: 'From 1 to 28.' }, { name: 'fees.grace_days', label: 'Grace days after the due date', type: 'number', optional: true },
+    { name: 'fees.late_fee', label: 'Late fee', type: 'money', optional: true, help: 'A fixed amount, added once to an overdue invoice when staff choose to.' },
+    { name: 'fees.rounding', label: 'Round worked-out amounts to', type: 'select', optional: true, options: [['', 'Not set'], ...['1', '5', '10', '50', '100'].map((n) => [n, `Nearest PKR ${n}`] as const)], help: 'For part months and meter readings.' },
+    { name: 'print.thermal_mm', label: 'Thermal receipt paper', type: 'select', options: [['80', '80 mm wide'], ['58', '58 mm wide']] }] },
   { title: 'Security and backups', fields: [
     { name: 'security.idle_minutes', label: 'Sign out after this many idle minutes', type: 'number' }, { name: 'backup.keep_days', label: 'Days to keep daily backups', type: 'number' }] },
 ];
-const NUMBERS = ['security.idle_minutes', 'backup.keep_days'];
+const NUMBERS = ['security.idle_minutes', 'backup.keep_days', 'fees.due_day', 'fees.grace_days', 'fees.rounding', 'print.thermal_mm'];
+const UNSET: Record<string, string> = {
+  'fees.due_day': 'Not set, so staff choose the due date each time.', 'fees.grace_days': 'Not set, so an unpaid invoice is overdue the day after its due date.',
+  'fees.late_fee': 'Not set, so late fees cannot be added.', 'fees.rounding': 'Not set, so amounts are exact to the paisa.',
+};
+const toServer = (k: string, v: string) => (!v.trim() ? '' : k === 'fees.late_fee' && Number.isFinite(Number(v)) ? Math.round(Number(v) * 100) : NUMBERS.includes(k) && Number.isFinite(Number(v)) ? Number(v) : v);
 
 export function Settings() {
   const { data, error, reload } = useLoad<Values>('/settings'), [values, setValues] = useState<Values | null>(null), [errors, setErrors] = useState<Record<string, string>>({}), [problem, setProblem] = useState(''), [busy, setBusy] = useState(false), [notice, say] = useNotice();
-  const start = useMemo(() => data && Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v === null ? '' : String(v)])), [data]);
+  const start = useMemo(() => data && Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v === null ? '' : k === 'fees.late_fee' ? String(v / 100) : String(v)])), [data]);
   useEffect(() => { if (start) setValues(start); }, [start]);
   const dirty = Boolean(values && start && JSON.stringify(values) !== JSON.stringify(start));
   useEffect(() => {
@@ -64,37 +74,37 @@ export function Settings() {
     {error && <Problem retry={reload}>{error}</Problem>}{!values && !error && <p>Loading…</p>}
     {values && start && <form noValidate onSubmit={async (e) => {
       e.preventDefault(); setBusy(true); setErrors({}); setProblem('');
-      const changed = Object.fromEntries(Object.entries(values).filter(([k, v]) => v !== start[k]).map(([k, v]) => [k, NUMBERS.includes(k) ? (v.trim() ? Number(v) : '') : v]));
+      const changed = Object.fromEntries(Object.entries(values).filter(([k, v]) => v !== start[k]).map(([k, v]) => [k, toServer(k, v)]));
       try { await api('/settings', 'PUT', changed); say('Settings saved.'); reload(); } catch (x) { setErrors(x instanceof ApiError ? x.fields : {}); setProblem((x as Error).message); } finally { setBusy(false); }
     }}>
       {problem && <Problem>{problem}</Problem>}
       {GROUPS.map((g) => <section className="panel" key={g.title}><h2>{g.title}</h2><div className="fields">{g.fields.map((f) =>
-        <Field key={f.name} spec={start[f.name] === '' ? { ...f, help: `Not set, so the website does not show it. ${f.help ?? ''}`.trim() } : f} value={values[f.name]} error={errors[f.name]} onChange={(v) => setValues({ ...values, [f.name]: v })} />)}</div></section>)}
+        <Field key={f.name} spec={start[f.name] === '' ? { ...f, help: `${UNSET[f.name] ?? 'Not set, so the website does not show it.'} ${f.help ?? ''}`.trim() } : f} value={values[f.name]} error={errors[f.name]} onChange={(v) => setValues({ ...values, [f.name]: v })} />)}</div></section>)}
       <div className="actions sticky"><button disabled={busy || !dirty}>{busy ? 'Saving…' : 'Save settings'}</button>{dirty && <span>You have unsaved changes.</span>}</div>
     </form>}
   </>;
 }
 
 const ACTIONS: Record<string, string> = {
-  create: 'Added', update: 'Changed', delete: 'Deleted', sign_in: 'Signed in', sign_out: 'Signed out', sign_in_failed: 'Failed sign-in', password_changed: 'Changed own password', password_reset: 'Password reset',
+  request: 'Asked the owner', approve: 'Approved', reject: 'Rejected', create: 'Added', update: 'Changed', delete: 'Deleted', sign_in: 'Signed in', sign_out: 'Signed out', sign_in_failed: 'Failed sign-in', password_changed: 'Changed own password', password_reset: 'Password reset',
   authenticator_added: 'Set up authenticator', authenticator_removed: 'Removed authenticator', authenticator_reset: 'Authenticator reset', recovery_code_used: 'Used a recovery code', recovery_codes_replaced: 'New recovery codes',
 };
 function Changes({ row }: { row: Row }) {
   const before = row.before ?? {}, after = row.after ?? {};
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((k) => k !== 'id' && (!row.before || !row.after || before[k] !== after[k]));
   if (!keys.length) return <>None</>;
-  const show = (k: string, v: any) => (v === null || v === undefined || v === '' ? 'empty' : ['rent', 'amount', 'paid'].includes(k) ? `PKR ${v / 100}` : String(v));
+  const show = (k: string, v: any) => (v === null || v === undefined || v === '' ? 'empty' : typeof v === 'number' && (['rent', 'amount', 'paid', 'total', 'deposit', 'credit', 'due', 'from_deposit', 'deductions', 'refund', 'still_due'].includes(k) || (k === 'value' && row.entity_id === 'fees.late_fee')) ? `PKR ${v / 100}` : String(v));
   return <ul className="changes">{keys.map((k) => <li key={k}>{k.replaceAll('_', ' ')}: {row.before && row.after ? <>{show(k, before[k])} <span aria-label="changed to">→</span> {show(k, after[k])}</> : show(k, (row.after ? after : before)[k])}</li>)}</ul>;
 }
 export function Activity() {
   const columns = useMemo<Column<Row>[]>(() => [
     { id: 'at', header: 'When', sort: 'at', cell: (a) => showTime(a.at) }, { id: 'who', header: 'Who', cell: (a) => <><strong>{a.username}</strong><br />{ROLE_NAMES[a.role] ?? a.role}</> },
-    { id: 'what', header: 'What', cell: (a) => `${ACTIONS[a.action] ?? a.action}${['create', 'update', 'delete'].includes(a.action) || a.action.endsWith('_reset') ? `: ${a.entity} ${a.entity_id ?? ''}` : ''}` },
+    { id: 'what', header: 'What', cell: (a) => `${ACTIONS[a.action] ?? a.action}${['create', 'update', 'delete', 'request', 'approve', 'reject'].includes(a.action) || a.action.endsWith('_reset') ? `: ${a.entity.replaceAll('_', ' ')} ${a.entity_id ?? ''}` : ''}` },
     { id: 'changes', header: 'Details', cell: (a) => <Changes row={a} /> },
   ], []);
   return <><PageHead title="Audit log" /><p className="page-note">Every change and sign-in. Nobody can edit or delete these entries.</p>
     <DataTable<Row> endpoint="/audit" name="Audit log" columns={columns} searchLabel="Search the audit log" empty="Nothing recorded yet."
-      filters={[{ name: 'entity', label: 'About', options: ['unit', 'resident', 'booking', 'fee', 'inquiry', 'user', 'setting', 'backup'].map((e) => [e, e[0]!.toUpperCase() + e.slice(1)] as const) }]} /></>;
+      filters={[{ name: 'entity', label: 'About', options: ['unit', 'resident', 'booking', 'plan item', 'invoice', 'payment', 'deposit', 'settlement', 'inquiry', 'user', 'setting', 'backup'].map((e) => [e, e[0]!.toUpperCase() + e.slice(1)] as const) }]} /></>;
 }
 
 export function Backups() {

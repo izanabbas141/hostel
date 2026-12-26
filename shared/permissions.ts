@@ -14,10 +14,14 @@ const MATRIX = {
   'students.write': ['owner', 'manager'],
   'bookings.read': ['owner', 'manager', 'accountant', 'warden'],
   'bookings.write': ['owner', 'manager'],
-  'fees.read': ['owner', 'manager', 'accountant', 'warden'],
+  'dues.read': ['owner', 'manager', 'accountant', 'warden'],
+  'fees.read': ['owner', 'manager', 'accountant'],
   'fees.write': ['owner', 'manager', 'accountant'],
-  /** Lowering a charge or a received amount is a waiver or a reversal, so only the owner may do it. */
-  'fees.reduce': ['owner'],
+  /** Reversals, discounts and cancellations: staff ask, the owner decides. */
+  'approvals.request': ['owner', 'manager', 'accountant'],
+  'approvals.decide': ['owner'],
+  /** A resident's own invoices and receipts. */
+  'own.read': ['resident'],
   'inquiries.read': ['owner', 'manager', 'warden'],
   'inquiries.write': ['owner', 'manager', 'warden'],
 } as const satisfies Record<string, readonly Role[]>;

@@ -17,7 +17,11 @@ import { auditRoutes } from './modules/audit.ts';
 import { backupRoutes } from './modules/backups.ts';
 import { bookingRoutes } from './modules/bookings.ts';
 import { dashboardRoutes } from './modules/dashboard.ts';
-import { feeRoutes } from './modules/fees.ts';
+import { approvalRoutes } from './modules/billing/approvals.ts';
+import { dueRoutes } from './modules/billing/dues.ts';
+import { invoiceRoutes } from './modules/billing/invoices.ts';
+import { paymentRoutes } from './modules/billing/payments.ts';
+import { planRoutes } from './modules/billing/plans.ts';
 import { inquiryRoutes } from './modules/inquiries.ts';
 import { residentRoutes } from './modules/residents.ts';
 import { settingsRoutes } from './modules/settings.ts';
@@ -111,6 +115,8 @@ export async function buildApp(ctx: AppContext) {
     if (error.message.includes('UNIQUE constraint')) return reply.code(409).send({ error: 'This record already exists.', code: 'duplicate' });
     if (error.message.includes('FOREIGN KEY constraint'))
       return reply.code(409).send({ error: 'This record is used by history, or the selected record does not exist.', code: 'in_use' });
+    // Messages from the database's own rules, such as "Payments cannot be changed", are written for people.
+    if ('errcode' in error && error.errcode === 1811) return reply.code(409).send({ error: error.message, code: 'rule' });
     const status = 'statusCode' in error ? error.statusCode ?? 500 : 500;
     if (status < 500) {
       const message = { 413: 'Request too large', 415: 'JSON required' }[status] ?? 'Bad request';
@@ -120,7 +126,8 @@ export async function buildApp(ctx: AppContext) {
     return reply.code(500).send({ error: 'Something went wrong on the server. Please try again.', code: 'server' });
   });
 
-  for (const register of [authRoutes, dashboardRoutes, unitRoutes, residentRoutes, bookingRoutes, feeRoutes, inquiryRoutes,
+  for (const register of [authRoutes, dashboardRoutes, unitRoutes, residentRoutes, bookingRoutes, planRoutes, invoiceRoutes, paymentRoutes,
+    approvalRoutes, dueRoutes, inquiryRoutes,
     userRoutes, settingsRoutes, auditRoutes, backupRoutes]) register(app, ctx);
 
   // The built website. Hashed files are cached for a year; the page itself is always checked.

@@ -2,18 +2,25 @@ import type { Module } from '../app.ts';
 import type { Row } from '../db/connection.ts';
 import { can } from '../../shared/permissions.ts';
 import { addDays, today } from '../lib/dates.ts';
+import { countUnbilled, overdueBefore } from './billing/core.ts';
 import { OCCUPIED } from './units.ts';
 
 export const dashboardRoutes: Module = (app, { db, config }) => {
   app.get('/api/dashboard', { config: { access: 'dashboard.read' } }, (req) => {
     const now = today(), role = req.user!.role, month = now.slice(0, 7);
-    const money = (where: string, ...args: string[]) =>
-      db.one<Row>(`SELECT coalesce(sum(amount),0) billed,coalesce(sum(paid),0) received,count(*) records,coalesce(sum(paid<amount),0) unpaid FROM fees ${where}`, ...args)!;
+    const cutoff = overdueBefore(db);
+    const money = (where = '', ...args: string[]) => db.one<Row>(`SELECT coalesce(sum(total),0) billed,coalesce(sum(paid),0) received,count(*) records,coalesce(sum(paid<total),0) unpaid,
+      coalesce(sum(paid<total AND due_date<?),0) overdue,coalesce(sum(iif(due_date<?,total-paid,0)),0) overdueAmount FROM invoices WHERE state='Issued' ${where}`, cutoff, cutoff, ...args)!;
     const lastBackup = db.one<Row>('SELECT at,offsite FROM backup_runs WHERE ok=1 ORDER BY id DESC');
     return {
       today: now, month,
       residents: db.one<Row>("SELECT count(*) total,(SELECT count(DISTINCT student_id) FROM bookings WHERE status='Confirmed' AND start<=? AND end>?) staying FROM students", now, now),
-      fees: { thisMonth: money('WHERE month=?', month), allMonths: money('') },
+      ...(can(role, 'fees.read') ? {
+        fees: { thisMonth: money('AND month=?', month), allMonths: money() },
+        notBilled: countUnbilled(db, month),
+        drafts: db.one<{ n: number }>("SELECT count(*) n FROM invoices WHERE state='Draft'")!.n,
+      } : {}),
+      ...(can(role, 'approvals.decide') ? { approvals: db.one<{ n: number }>("SELECT count(*) n FROM approvals WHERE status='Pending'")!.n } : {}),
       leavingSoon: db.all(`SELECT b.id,s.name student_name,u.name unit_name,b.end FROM bookings b JOIN students s ON s.id=b.student_id JOIN units u ON u.id=b.unit_id
         WHERE b.status='Confirmed' AND b.end BETWEEN ? AND ? ORDER BY b.end LIMIT 10`, now, addDays(now, 7)),
       notEnded: db.one<{ n: number }>("SELECT count(*) n FROM bookings WHERE status='Confirmed' AND end<?", now)!.n,

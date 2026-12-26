@@ -12,6 +12,13 @@ export const SETTINGS = {
   'contact.email': { schema: z.email('Enter an email address.'), initial: null, isPublic: true },
   'contact.address': { schema: text(300), initial: null, isPublic: true },
   'contact.maps_url': { schema: z.url({ protocol: /^https$/, error: 'Enter a link that starts with https://' }), initial: null, isPublic: true },
+  'fees.due_day': { schema: z.number('Enter a day from 1 to 28.').int().min(1, 'Enter a day from 1 to 28.').max(28, 'Enter a day from 1 to 28.'), initial: null, isPublic: false },
+  'fees.grace_days': { schema: z.number('Enter a number of days.').int().min(0).max(60, 'Enter 60 days or less.'), initial: null, isPublic: false },
+  /** Stored in paisa. */
+  'fees.late_fee': { schema: z.number('Enter an amount.').int().min(1, 'Enter an amount above zero.').max(10_000_000, 'This amount is too large.'), initial: null, isPublic: false },
+  /** Worked-out amounts are rounded to this many rupees. */
+  'fees.rounding': { schema: z.union([z.literal(1), z.literal(5), z.literal(10), z.literal(50), z.literal(100)], 'Choose a rounding step.'), initial: null, isPublic: false },
+  'print.thermal_mm': { schema: z.union([z.literal(58), z.literal(80)], 'Choose a paper width.'), initial: 80 as number, isPublic: false },
   'security.idle_minutes': { schema: z.number().int().min(5).max(480), initial: 30, isPublic: false },
   'backup.keep_days': { schema: z.number().int().min(7).max(3650), initial: 30, isPublic: false },
 } as const;

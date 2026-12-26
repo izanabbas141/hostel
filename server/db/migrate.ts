@@ -22,11 +22,16 @@ export function businessTotals(db: Db): Record<string, number> {
   const totals: Record<string, number> = {};
   for (const table of ['units', 'students', 'bookings', 'fees', 'inquiries'])
     if (hasTable(db, table)) totals[table] = db.one<{ n: number }>(`SELECT count(*) n FROM ${table}`)!.n;
-  if (hasTable(db, 'fees')) {
-    const f = db.one<{ billed: number; received: number }>(
-      'SELECT coalesce(sum(amount),0) billed,coalesce(sum(paid),0) received FROM fees')!;
-    Object.assign(totals, { billedPaisa: f.billed, receivedPaisa: f.received });
-  }
+  // The same names are used before and after migration 007, so the two can be compared and old backups still restore.
+  const one = (sql: string) => db.one<{ n: number }>(sql)!.n;
+  if (hasTable(db, 'invoices'))
+    Object.assign(totals, {
+      fees: one('SELECT count(*) n FROM invoices'), billedPaisa: one("SELECT coalesce(sum(total),0) n FROM invoices WHERE state='Issued'"),
+      receivedPaisa: one('SELECT coalesce(sum(amount),0) n FROM payments'), allocatedPaisa: one('SELECT coalesce(sum(amount),0) n FROM allocations'),
+      payments: one('SELECT count(*) n FROM payments'), depositsPaisa: one('SELECT coalesce(sum(amount),0) n FROM deposit_entries'),
+    });
+  else if (hasTable(db, 'fees'))
+    Object.assign(totals, { billedPaisa: one('SELECT coalesce(sum(amount),0) n FROM fees'), receivedPaisa: one('SELECT coalesce(sum(paid),0) n FROM fees') });
   const people = hasTable(db, 'users') ? 'users' : hasTable(db, 'admins') ? 'admins' : null;
   if (people) totals.accounts = db.one<{ n: number }>(`SELECT count(*) n FROM ${people}`)!.n;
   return totals;

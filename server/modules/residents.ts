@@ -3,6 +3,8 @@ import type { Module } from '../app.ts';
 import type { Row } from '../db/connection.ts';
 import { actorOf, audit } from '../lib/audit.ts';
 import { today } from '../lib/dates.ts';
+import { can } from '../../shared/permissions.ts';
+import { planOf } from './billing/plans.ts';
 import { fail } from '../lib/errors.ts';
 import { idOf, list, listQuery, optionalText, parse, text } from '../lib/input.ts';
 
@@ -19,7 +21,13 @@ export const residentRoutes: Module = (app, { db }) => {
       sorts: { name: 's.name COLLATE NOCASE', phone: 's.phone', added: 's.id' }, defaultSort: ['name', 'asc'], id: 's.id',
     });
   });
-  app.get('/api/students/:id', { config: { access: 'students.read' } }, (req) => find(idOf(req.params)));
+  app.get('/api/students/:id', { config: { access: 'students.read' } }, (req) => {
+    const id = idOf(req.params), resident = find(id);
+    return {
+      ...resident, plan: can(req.user!.role, 'fees.read') ? planOf(db, id) : [],
+      bookings: db.all('SELECT b.*,u.name unit_name,u.rent unit_rent FROM bookings b JOIN units u ON u.id=b.unit_id WHERE b.student_id=? ORDER BY b.start DESC', id),
+    };
+  });
 
   app.post('/api/students', { config: { access: 'students.write' } }, (req, reply) => {
     const b = parse(residentBody, req.body);

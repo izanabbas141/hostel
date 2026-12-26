@@ -11,14 +11,33 @@ const TIME = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', 
 export const showDate = (day: string) => DATE.format(new Date(day));
 export const showMonth = (month: string) => MONTH.format(new Date(month + '-01'));
 export const showTime = (iso: string) => TIME.format(new Date(iso));
+export const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
+const numbered = (prefix: string) => (n: number) => `${prefix}-${String(n).padStart(6, '0')}`;
+export const invoiceNo = numbered('INV'), receiptNo = numbered('R'), depositNo = numbered('D'), settlementNo = numbered('S');
+/** Asks before a half-filled page is left by a link, a reload or closing the tab. */
+export function useUnsaved(dirty: boolean) {
+  useEffect(() => {
+    if (!dirty) return;
+    const leave = (e: BeforeUnloadEvent) => e.preventDefault();
+    const click = (e: MouseEvent) => {
+      const link = (e.target as Element).closest?.('a[href]');
+      if (link && !link.getAttribute('target') && !window.confirm('This form is not saved. Leave it?')) { e.preventDefault(); e.stopPropagation(); }
+    };
+    addEventListener('beforeunload', leave); document.addEventListener('click', click, true);
+    return () => { removeEventListener('beforeunload', leave); document.removeEventListener('click', click, true); };
+  }, [dirty]);
+}
+/** Sent with every form that records money, so pressing Save twice records it once. */
+export const formKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 export const plural = (n: number, one: string, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 export const ROLE_NAMES: Record<string, string> = { owner: 'Owner', manager: 'Manager', accountant: 'Accountant', warden: 'Warden', resident: 'Resident' };
 
-/** Loads one address, and reloads when it changes. Keeps the last result on screen meanwhile. */
-export function useLoad<T>(path: string) {
+/** Loads one address, and reloads when it changes. Keeps the last result on screen meanwhile. Null loads nothing. */
+export function useLoad<T>(path: string | null) {
   const [state, setState] = useState<{ data: T | null; error: string; loading: boolean }>({ data: null, error: '', loading: true });
   const [turn, setTurn] = useState(0);
   useEffect(() => {
+    if (path === null) { setState({ data: null, error: '', loading: false }); return; }
     const stop = new AbortController();
     setState((s) => ({ ...s, loading: true, error: '' }));
     api<T>(path, 'GET', undefined, stop.signal).then(
@@ -31,7 +50,7 @@ export function useLoad<T>(path: string) {
 
 const TONES: Record<string, string> = {
   Paid: 'good', Confirmed: 'good', Available: 'good', Active: 'good', Saved: 'good', Copied: 'good',
-  Partial: 'warn', New: 'warn', Maintenance: 'warn', 'Not set': 'warn', Unpaid: 'bad', Failed: 'bad',
+  Approved: 'good', 'Partly paid': 'warn', Waiting: 'warn', 'Reversal asked': 'warn', Overdue: 'bad', New: 'warn', Maintenance: 'warn', 'Not set': 'warn', Unpaid: 'bad', Failed: 'bad',
 };
 export const Badge = ({ children }: { children: string }) => <span className={`badge ${TONES[children] ?? ''}`}>{children}</span>;
 export const Problem = ({ children, retry }: { children: ReactNode; retry?: () => void }) =>
@@ -64,11 +83,11 @@ export function Dialog({ title, dirty = false, onClose, children }: { title: str
 }
 
 export interface FieldSpec {
-  name: string; label: string; help?: string; optional?: boolean; when?: (values: Values) => boolean;
+  name: string; label: string; help?: string | undefined; optional?: boolean; when?: (values: Values) => boolean;
   type?: 'text' | 'email' | 'date' | 'month' | 'money' | 'number' | 'password' | 'textarea' | 'select' | 'check' | 'lookup';
   options?: readonly (readonly [string, string])[];
   /** For lookup: which list to search, and how to show a row. */
-  source?: string; show?: (row: any) => string; current?: string; autoComplete?: string;
+  source?: string; show?: (row: any) => string; current?: string | undefined; autoComplete?: string;
 }
 export type Values = Record<string, any>;
 
@@ -99,7 +118,7 @@ export function Field({ spec, value, error, onChange }: { spec: FieldSpec; value
   return <div className={`field${type === 'textarea' ? ' wide' : ''}`}>
     <label htmlFor={id}>{spec.label}{spec.optional && <span> (optional)</span>}</label>
     {type === 'textarea' ? <textarea {...props} rows={3} value={value} onChange={change} />
-      : type === 'select' ? <select {...props} value={value} onChange={change}>{value === '' && <option value="">Choose…</option>}{spec.options!.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+      : type === 'select' ? <select {...props} value={value} onChange={change}>{value === '' && !spec.options!.some(([v]) => v === '') && <option value="">Choose…</option>}{spec.options!.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         : type === 'lookup' ? <Lookup spec={spec} value={value} onChange={onChange} props={props} />
           : type === 'money' ? <div className="money-input"><span aria-hidden="true">PKR</span><input {...props} inputMode="decimal" autoComplete="off" value={value} onChange={change} /></div>
             : <input {...props} type={type === 'number' ? 'text' : type} inputMode={type === 'number' ? 'numeric' : undefined} autoComplete={spec.autoComplete ?? 'off'} value={value} onChange={change} />}

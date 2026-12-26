@@ -56,7 +56,7 @@ export function DataTable<T extends { id: number }>({ endpoint, name, columns, f
         <tbody>
           {table.getRowModel().rows.map((row) => <tr key={row.id}>{row.getAllCells().map((cell) => {
             const c = byId.get(cell.column.id)!;
-            return <td key={cell.id} data-label={c.header} className={c.money ? 'money' : undefined}>{c.cell(row.original as T)}</td>;
+            return <td key={cell.id} data-label={c.header} className={c.money ? 'money' : undefined}><div>{c.cell(row.original as T)}</div></td>;
           })}</tr>)}
           {!data?.items.length && !error && <tr><td className="empty" colSpan={columns.length}>{loading && !data ? 'Loading…' : filtered ? 'Nothing matches this search.' : empty}</td></tr>}
         </tbody>
@@ -66,4 +66,11 @@ export function DataTable<T extends { id: number }>({ endpoint, name, columns, f
       {pages > 1 && <nav aria-label="Pages"><button type="button" className="quiet" disabled={data.page <= 1} onClick={() => set({ page: String(data.page - 1) })}>Previous</button>
         <span>Page {data.page} of {pages}</span><button type="button" className="quiet" disabled={data.page >= pages} onClick={() => set({ page: String(data.page + 1) })}>Next</button></nav>}</div>}
   </section>;
+}
+
+/** The same table for a short list that is already loaded. */
+export function StaticTable<T extends { id: number }>({ name, columns, rows, empty }: { name: string; columns: Column<T>[]; rows: T[]; empty: string }) {
+  if (!rows.length) return <p>{empty}</p>;
+  return <div className="table-panel flat"><table aria-label={name}><thead><tr>{columns.map((c) => <th key={c.id} scope="col" className={c.money ? 'money' : undefined}>{c.header}</th>)}</tr></thead>
+    <tbody>{rows.map((r) => <tr key={r.id}>{columns.map((c) => <td key={c.id} data-label={c.header} className={c.money ? 'money' : undefined}><div>{c.cell(r)}</div></td>)}</tr>)}</tbody></table></div>;
 }

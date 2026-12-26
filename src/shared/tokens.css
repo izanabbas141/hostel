@@ -1,5 +1,7 @@
 @import '@fontsource-variable/manrope/wght.css';
 @import '@fontsource-variable/dm-sans/wght.css';
+/* Downloaded only when a page contains Urdu. */
+@import '@fontsource-variable/noto-naskh-arabic/wght.css';
 
 :root {
   --midnight: #0b1f33;
@@ -19,8 +21,8 @@
   --due-bg: #fff3d9;
   --overdue: #a32e26;
   --overdue-bg: #fceae8;
-  --heading: 'Manrope Variable', 'Segoe UI', sans-serif;
-  --body: 'DM Sans Variable', 'Segoe UI', sans-serif;
+  --heading: 'Manrope Variable', 'Noto Naskh Arabic Variable', 'Segoe UI', sans-serif;
+  --body: 'DM Sans Variable', 'Noto Naskh Arabic Variable', 'Segoe UI', sans-serif;
   --radius: 8px;
   --radius-panel: 12px;
 }

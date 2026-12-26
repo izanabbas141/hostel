@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { matchPath, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import type { Permission } from '../../shared/permissions.ts';
 import { api, getSession, type SessionInfo } from '../shared/api.ts';
 import { useSite } from '../shared/site.ts';
@@ -8,7 +8,10 @@ import { Problem, ROLE_NAMES } from './ui.tsx';
 import { Account } from './pages/Account.tsx';
 import { Activity, Backups, People, Settings } from './pages/Owner.tsx';
 import { Home } from './pages/Home.tsx';
-import { Bookings, Fees, Inquiries, Residents, Rooms } from './pages/Records.tsx';
+import { Approvals, Dues, InvoicePage, Invoices, NewInvoices, NewPayment, Payments } from './pages/Billing.tsx';
+import { Print } from './pages/Print.tsx';
+import { Bookings, Inquiries, Residents, Rooms } from './pages/Records.tsx';
+import { ResidentPage, Settle } from './pages/Resident.tsx';
 
 const SessionContext = createContext<{ session: SessionInfo; refresh: () => Promise<void> } | null>(null);
 export function useSession() {
@@ -16,17 +19,25 @@ export function useSession() {
   return { user: session.user!, can: (p: Permission) => session.permissions.includes(p), refresh };
 }
 
-const PAGES: { path: string; name: string; needs: Permission; page: () => React.JSX.Element }[] = [
+const PAGES: { path: string; name: string; needs: Permission; page: () => React.JSX.Element; hidden?: true }[] = [
   { path: '/', name: 'Home', needs: 'dashboard.read', page: Home },
   { path: '/residents', name: 'Residents', needs: 'students.read', page: Residents },
   { path: '/rooms', name: 'Rooms and flats', needs: 'units.read', page: Rooms },
   { path: '/bookings', name: 'Bookings', needs: 'bookings.read', page: Bookings },
-  { path: '/fees', name: 'Fees', needs: 'fees.read', page: Fees },
+  { path: '/invoices', name: 'Invoices', needs: 'fees.read', page: Invoices },
+  { path: '/payments', name: 'Payments', needs: 'fees.read', page: Payments },
+  { path: '/dues', name: 'Dues', needs: 'dues.read', page: Dues },
+  { path: '/approvals', name: 'Approvals', needs: 'approvals.request', page: Approvals },
   { path: '/inquiries', name: 'Inquiries', needs: 'inquiries.read', page: Inquiries },
   { path: '/users', name: 'Users', needs: 'users.manage', page: People },
   { path: '/activity', name: 'Audit log', needs: 'audit.read', page: Activity },
   { path: '/backups', name: 'Backups', needs: 'backups.manage', page: Backups },
   { path: '/settings', name: 'Settings', needs: 'settings.manage', page: Settings },
+  { path: '/residents/:id', name: 'Resident', needs: 'students.read', page: ResidentPage, hidden: true },
+  { path: '/residents/:id/settle', name: 'Check-out settlement', needs: 'fees.write', page: Settle, hidden: true },
+  { path: '/invoices/new', name: 'Create monthly invoices', needs: 'fees.write', page: NewInvoices, hidden: true },
+  { path: '/invoices/:id', name: 'Invoice', needs: 'fees.read', page: InvoicePage, hidden: true },
+  { path: '/payments/new', name: 'Record payment', needs: 'fees.write', page: NewPayment, hidden: true },
 ];
 
 /** Signs out after the idle time. While someone is typing, it tells the server they are still here. */
@@ -67,7 +78,7 @@ export function AdminApp() {
   useIdle(full ? session.idleMinutes : undefined, idleOut);
 
   const pages = full ? PAGES.filter((p) => session.permissions.includes(p.needs)) : [];
-  const title = pathname === '/account' ? 'My account' : PAGES.find((p) => p.path === pathname)?.name ?? 'Dashboard';
+  const title = pathname === '/account' ? 'My account' : PAGES.find((p) => p.path === pathname)?.name ?? PAGES.find((p) => matchPath(p.path, pathname))?.name ?? 'Dashboard';
   useEffect(() => {
     if (!full) return;
     document.title = `${title} · ${site.name}`;
@@ -78,8 +89,10 @@ export function AdminApp() {
   if (!full) return <SignIn session={session} message={message} refresh={refresh} />;
   if (session.user!.role === 'resident') return <Frame title="Resident portal"><p>The resident portal is not open yet.</p><button type="button" onClick={() => void signOut()}>Sign out</button></Frame>;
 
-  const daily = pages.filter((p) => !['/users', '/activity', '/backups', '/settings'].includes(p.path)), control = pages.filter((p) => !daily.includes(p));
-  const link = (p: { path: string; name: string }) => <NavLink key={p.path} to={p.path} end>{p.name}</NavLink>;
+  const daily = pages.filter((p) => !p.hidden && !['/users', '/activity', '/backups', '/settings'].includes(p.path)), control = pages.filter((p) => !p.hidden && !daily.includes(p));
+  const link = (p: { path: string; name: string }) => <NavLink key={p.path} to={p.path} end={p.path === '/'}>{p.name}</NavLink>;
+  const fees = session.permissions.includes('fees.read');
+  if (pathname.startsWith('/print/') && fees) return <SessionContext.Provider value={{ session, refresh }}><Routes><Route path="/print/:type/:id" element={<Print />} /></Routes></SessionContext.Provider>;
   return <SessionContext.Provider value={{ session, refresh }}>
     <a className="skip" href="#content">Skip to content</a>
     <div className="shell">
@@ -90,7 +103,7 @@ export function AdminApp() {
           <a href="/">View website</a><button type="button" onClick={() => void signOut()}>Sign out</button></div>
       </aside>
       <main id="content" ref={main} tabIndex={-1}><Routes>
-        {pages.map((p) => <Route key={p.path} path={p.path} element={<p.page />} />)}
+        {pages.map((p) => <Route key={p.path} path={p.path} element={<p.page key={pathname} />} />)}
         <Route path="/account" element={<Account />} />
         <Route path="*" element={<><h1>Page not found</h1><p>This page does not exist, or your role cannot open it.</p></>} />
       </Routes></main>
