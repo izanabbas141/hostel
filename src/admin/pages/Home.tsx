@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useSession } from '../AdminApp.tsx';
-import { SpendingBars } from './Money.tsx';
+import { SpendingBars, WARNED } from './Money.tsx';
 import { money, PageHead, plural, Problem, showDate, showMonth, useLoad } from '../ui.tsx';
 
 interface Sum { billed: number; received: number; records: number; unpaid: number; overdue: number; overdueAmount: number }
@@ -17,7 +17,7 @@ function Attention({ d }: { d: Dashboard }) {
   if (d.approvals) items.push({ text: `${plural(d.approvals, 'request')} waiting for your approval`, to: '/approvals?status=Pending', action: 'Decide' });
   if (d.expensesWaiting) items.push({ text: `${plural(d.expensesWaiting, 'expense')} waiting for your approval`, to: '/expenses?status=Waiting', action: 'Decide' });
   if (d.billsDue?.n) items.push({ text: `${plural(d.billsDue.n, 'bill')} to pay within a week, ${money(d.billsDue.amount)}${d.billsDue.overdue ? `. ${d.billsDue.overdue} overdue` : ''}`, to: '/expenses?status=Unpaid&sort=due&dir=asc', action: 'See bills' });
-  const over = d.spending?.filter((c) => c.state === 'Over budget' || c.state === 'Nearly used') ?? [];
+  const over = d.spending?.filter((c) => WARNED.includes(c.state)) ?? [];
   if (over.length) items.push({ text: `${over.map((c) => `${c.name} ${c.used}%`).join(', ')} of this month's budget used`, to: '/budgets', action: 'Open budgets' });
   if (d.fees?.allMonths.overdue) items.push({ text: `${plural(d.fees.allMonths.overdue, 'invoice')} overdue, ${money(d.fees.allMonths.overdueAmount)}`, to: '/dues', action: 'See who owes' });
   else if (d.fees?.allMonths.unpaid) items.push({ text: `${plural(d.fees.allMonths.unpaid, 'invoice')} not fully paid, ${money(d.fees.allMonths.billed - d.fees.allMonths.received)} due`, to: '/dues', action: 'See who owes' });

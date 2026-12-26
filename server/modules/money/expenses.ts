@@ -79,7 +79,7 @@ export const expenseRoutes: Module = (app, { db, config }) => {
       select: `${COLUMNS},${STATE} state,(SELECT group_concat(c.name,', ') FROM expense_lines l JOIN expense_categories c ON c.id=l.category_id WHERE l.expense_id=e.id) categories,
         (SELECT sum(l.amount) FROM expense_lines l WHERE l.expense_id=e.id AND l.category_id=?) part,EXISTS(SELECT 1 FROM files f WHERE f.expense_id=e.id) photo`,
       from: 'expenses e LEFT JOIN vendors v ON v.id=e.vendor_id', where, args, selectArgs: [today(), q.category ?? 0], search: ['e.description', 'v.name', "printf('E-%06d',e.number)", 'e.notes'],
-      sorts: { number: 'e.number', date: 'e.spent_on', due: 'e.due_date', vendor: 'v.name COLLATE NOCASE', total: 'e.total' }, defaultSort: ['number', 'desc'], id: 'e.id',
+      sorts: { number: 'e.number', date: 'e.spent_on', due: 'e.due_date', vendor: 'v.name COLLATE NOCASE', total: 'e.total' }, defaultSort: ['number', 'desc'], id: 'e.id', pageFirst: true,
     });
     return { ...result, items: result.items.map((e) => ({ ...e, may_approve: e.status === 'Pending' && mayApprove(db, req.user!, e) })) };
   });

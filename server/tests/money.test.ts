@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { request } from 'node:http';
 import { resolve } from 'node:path';
 import { after, before, test } from 'node:test';
 import sharp from 'sharp';
@@ -60,7 +61,8 @@ test('budgets warn at exactly 80% and above 100%, and last month can be copied',
   const spend = (amount: number) => owner.call('/expenses', 'POST', bill(id, amount), 201);
   await spend(799.99); assert.equal(await state(), 'Within budget');
   await spend(0.01); assert.equal(await state(), 'Nearly used');
-  await spend(200); assert.equal(await state(), 'Nearly used');
+  await spend(199.99); assert.equal(await state(), 'Nearly used');
+  await spend(0.01); assert.equal(await state(), 'Fully used');
   await spend(0.01); assert.equal(await state(), 'Over budget');
 });
 
@@ -160,6 +162,7 @@ test('salaries: hidden from managers, never more than agreed, and paid in parts'
   await manager.call(`/reports/salaries?${range}`, 'GET', undefined, 403);
   for (const path of ['/expenses?pageSize=100', '/account-moves?pageSize=100', `/reports/vendors?${range}`, `/reports/income?${range}`, '/dashboard']) assert.ok(!JSON.stringify(await manager.call(path)).includes('Private Person'), path);
   const moves = (await manager.call('/account-moves?pageSize=100')).items;
+  assert.ok(moves.some((m: any) => m.source === 'expense' && m.detail === 'Demo bill'), 'each movement says what it was for');
   assert.deepEqual(moves.filter((m: any) => m.kind === 'salaries').map((m: any) => m.amount), [-6500000], 'one total for the day');
 });
 
@@ -228,7 +231,12 @@ test('bill photos are checked, stripped, encrypted, private, and included in bac
   const send = (c: Client, e: number, body: Buffer, type = 'image/jpeg') => fetch(`${h.base}/api/expenses/${e}/photo`, { method: 'POST', body: new Uint8Array(body), headers: { Origin: h.base, 'Content-Type': type, 'X-CSRF-Token': c.csrf, Cookie: `session=${c.cookies.get('session')}` } });
   assert.equal((await send(owner, id, Buffer.from('<script>alert(1)</script>'))).status, 400);
   assert.equal((await send(owner, id, Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>'), 'image/png')).status, 400, 'the real type is checked');
-  assert.equal((await send(owner, id, Buffer.alloc(10_000_001))).status, 413);
+  // Only the announced size is sent: the server refuses before the photo itself arrives.
+  const tooBig = await new Promise<number>((done, reject) => {
+    const r = request(`${h.base}/api/expenses/${id}/photo`, { method: 'POST', headers: { Origin: h.base, 'Content-Type': 'image/jpeg', 'Content-Length': 10_000_001, 'X-CSRF-Token': owner.csrf, Cookie: `session=${owner.cookies.get('session')}` } }, (x) => { done(x.statusCode!); r.destroy(); });
+    r.on('error', reject); r.flushHeaders();
+  });
+  assert.equal(tooBig, 413);
   assert.equal((await send(warden, id, png)).status, 404);
   assert.equal((await send(warden, mine.id, png)).status, 201);
   const made: any = await (await send(owner, id, png)).json(), r = await owner.raw(`/api/files/${made.id}`), image = Buffer.from(await r.arrayBuffer()), meta = await sharp(image).metadata();

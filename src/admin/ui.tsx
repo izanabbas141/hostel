@@ -50,7 +50,7 @@ export function useLoad<T>(path: string | null) {
 
 const TONES: Record<string, string> = {
   Paid: 'good', Confirmed: 'good', Available: 'good', Active: 'good', Saved: 'good', Copied: 'good',
-  'Within budget': 'good', 'Nearly used': 'warn', 'Over budget': 'bad', Approved: 'good', 'Partly paid': 'warn', Waiting: 'warn', 'Reversal asked': 'warn', Overdue: 'bad', New: 'warn', Maintenance: 'warn', 'Not set': 'warn', Unpaid: 'bad', Failed: 'bad',
+  'Within budget': 'good', 'Nearly used': 'warn', 'Fully used': 'warn', 'Over budget': 'bad', Approved: 'good', 'Partly paid': 'warn', Waiting: 'warn', 'Reversal asked': 'warn', Overdue: 'bad', New: 'warn', Maintenance: 'warn', 'Not set': 'warn', Unpaid: 'bad', Failed: 'bad',
 };
 export const Badge = ({ children }: { children: string }) => <span className={`badge ${TONES[children] ?? ''}`}>{children}</span>;
 export const Problem = ({ children, retry }: { children: ReactNode; retry?: () => void }) =>

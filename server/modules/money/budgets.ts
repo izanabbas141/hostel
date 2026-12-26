@@ -16,7 +16,7 @@ export function budgetMonth(db: Db, m: string): BudgetRow[] {
     .filter((c) => c.active || c.budget || spent.has(c.id)).map((c) => {
       const used = spent.get(c.id) ?? 0, percent = c.budget ? usedPercent(used, c.budget) : null;
       // The exact amounts decide the warning, not the rounded percentage.
-      return { id: c.id, name: c.name, budget: c.budget, spent: used, used: percent, state: !c.budget ? 'No budget' : used > c.budget ? 'Over budget' : used * 100 >= c.budget * 80 ? 'Nearly used' : 'Within budget' };
+      return { id: c.id, name: c.name, budget: c.budget, spent: used, used: percent, state: !c.budget ? 'No budget' : used > c.budget ? 'Over budget' : used === c.budget ? 'Fully used' : used * 100 >= c.budget * 80 ? 'Nearly used' : 'Within budget' };
     });
 }
 export const budgetRoutes: Module = (app, { db }) => {

@@ -53,6 +53,8 @@ interface ListOptions {
   sorts: Record<string, string>;
   defaultSort: [name: string, dir: 'asc' | 'desc'];
   id: string;
+  /** For long lists with costly columns: finds the page first, then works those columns out for its rows only. */
+  pageFirst?: true;
 }
 export function list<T = Row>(db: Db, query: z.output<typeof listQuery>, o: ListOptions) {
   const where = [...(o.where ?? [])], args = [...(o.args ?? [])];
@@ -65,7 +67,9 @@ export function list<T = Row>(db: Db, query: z.output<typeof listQuery>, o: List
   const dir = (query.dir ?? (query.sort ? 'asc' : o.defaultSort[1])) === 'desc' ? 'DESC' : 'ASC';
   const filter = where.length ? ` WHERE ${where.join(' AND ')}` : '';
   const total = db.one<{ n: number }>(`SELECT count(*) n FROM ${o.from}${filter}`, ...args)!.n;
-  const items = db.all<T>(`SELECT ${o.select} FROM ${o.from}${filter} ORDER BY ${o.sorts[name]} ${dir},${o.id} ${dir} LIMIT ? OFFSET ?`,
+  const order = `ORDER BY ${o.sorts[name]} ${dir},${o.id} ${dir}`;
+  const page = !o.pageFirst ? `${filter} ${order} LIMIT ? OFFSET ?` : ` WHERE ${o.id} IN (SELECT ${o.id} FROM ${o.from}${filter} ${order} LIMIT ? OFFSET ?) ${order}`;
+  const items = db.all<T>(`SELECT ${o.select} FROM ${o.from}${page}`,
     ...(o.selectArgs ?? []), ...args, query.pageSize, (query.page - 1) * query.pageSize);
   return { items, total, page: query.page, pageSize: query.pageSize };
 }

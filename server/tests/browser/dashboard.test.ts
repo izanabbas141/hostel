@@ -4,10 +4,11 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { after, before, test } from 'node:test';
+import sharp from 'sharp';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { ROOT } from '../../config.ts';
 import { totpAt, totpStep } from '../../lib/totp.ts';
-import { addDays, today } from '../../lib/dates.ts';
+import { addDays, previousMonth, today } from '../../lib/dates.ts';
 import { addUser, GOOD_PASSWORD, harness, type Harness } from '../helpers.ts';
 
 const shots = resolve(process.env.SHOTS_DIR || resolve(ROOT, 'previews'));
@@ -66,6 +67,7 @@ test('the owner signs in, protects the account and runs the records', { timeout:
   await accessible('authenticator setup'); await fits('authenticator setup');
   await page.getByLabel(/6-digit code/).fill(totpAt(secret, totpStep()));
   await page.getByRole('button', { name: 'Confirm' }).click();
+  await page.locator('.codes li').first().waitFor();
   assert.equal(await page.locator('.codes li').count(), 10);
   await page.getByLabel('I have saved these codes').check();
   await page.getByRole('button', { name: 'Continue' }).click();
@@ -251,6 +253,114 @@ test('fees: plan, invoice, one-screen payment, printing, dues, approval and chec
   assert.deepEqual([s.deposit, s.dues, s.deductions, s.refund], [5_000_000, total, 150_000, 5_000_000 - total - 150_000]);
   await accessible('settlement slip'); await shot('settlement-slip');
   await page.getByRole('link', { name: 'Back' }).click();
+});
+
+test('money out: bills, photos, approval, budgets, accounts, salaries, month close and reports', { timeout: 300_000 }, async () => {
+  const dialog = page.getByRole('dialog'), visit = (path: string) => page.goto(h.base + '/admin' + path), month = today().slice(0, 7), last = previousMonth(month), owner = await h.as('owner', { username: 'demo.helper' });
+  const ids = new Map((await owner.call('/expense-options')).categories.map((c: any) => [c.name, c.id]));
+  const check = async (name: string, picture = false) => { await accessible(name); await fits(name); if (picture) await shot(name.replaceAll(' ', '-')); };
+
+  await visit('/accounts');
+  assert.ok(await page.getByRole('button', { name: 'Count cash' }).isDisabled(), 'an opening balance comes first');
+  await page.getByRole('button', { name: 'Set opening balance for Cash' }).click();
+  await dialog.getByLabel('Balance', { exact: true }).fill('500000'); await dialog.getByLabel('At the start of').fill(`${last}-01`);
+  await accessible('opening balance form'); await save();
+  await page.getByText('Opening balance saved.').waitFor();
+
+  // One bill, split over two categories, with a photo.
+  await visit('/expenses'); await page.getByText('No expenses yet.').waitFor(); await check('empty expenses');
+  await page.getByRole('link', { name: 'Add expense' }).click();
+  await page.getByRole('button', { name: 'Save expense' }).click();
+  assert.equal(await page.getByText('This is required.').count(), 2);
+  await page.getByLabel('What was it for?').fill('Demo weekly shopping'); await page.getByLabel(/^Vendor/).fill('Demo Store');
+  await page.getByLabel('Category').selectOption({ label: 'Groceries and mess' }); await page.getByLabel('Amount', { exact: true }).fill('30000');
+  await page.getByRole('button', { name: 'Split into another category' }).click();
+  await page.getByLabel('Category').nth(1).selectOption({ label: 'Cleaning' }); await page.getByLabel('Amount', { exact: true }).nth(1).fill('4000');
+  await page.getByRole('heading', { name: 'Amount: PKR 34,000' }).waitFor();
+  const photo = await sharp({ create: { width: 900, height: 1200, channels: 3, background: '#dfe6ee' } }).composite([{ input: Buffer.from('<svg width="900" height="1200"><text x="90" y="200" font-size="70" font-family="Arial">DEMO BILL</text><text x="90" y="340" font-size="50" font-family="Arial">Rice, flour, soap</text></svg>') }]).jpeg().toBuffer();
+  await page.getByLabel(/^Photo of the bill/).setInputFiles({ name: 'large.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(10_400_000) });
+  await page.getByText('This photo is 10.4 MB').waitFor(); await accessible('photo too large');
+  await page.getByLabel(/^Photo of the bill/).setInputFiles({ name: 'bill.jpg', mimeType: 'image/jpeg', buffer: photo });
+  page.once('dialog', (d) => void d.dismiss());
+  await page.getByRole('link', { name: 'Home' }).click();
+  assert.equal(await page.getByLabel('What was it for?').inputValue(), 'Demo weekly shopping', 'an unsaved bill is not lost by a stray click');
+  await check('add expense', true);
+  await page.getByRole('button', { name: 'Save expense' }).dblclick();
+  await page.getByRole('heading', { name: /^E-000001/ }).waitFor();
+  await page.waitForFunction(() => { const i = document.querySelector<HTMLImageElement>('.photos img'); return i?.complete && i.naturalWidth > 0; });
+  assert.equal(h.db.one<any>('SELECT count(*) n FROM expenses')!.n, 1, 'a double click saves one expense');
+  await check('expense', true);
+
+  // The figures from the brief, plus a monthly bill entered from its template.
+  for (const [name, amount] of [['Groceries and mess', 150000], ['Electricity', 60000], ['Maintenance', 25000], ['Gas', 10000]] as const)
+    await owner.call('/expenses', 'POST', { spent_on: today(), description: `Demo ${name.toLowerCase()}`, lines: [{ category_id: ids.get(name), amount }], request_key: `browser-key-${amount}`, ...(name === 'Electricity' ? { due_date: addDays(today(), 2) } : { paid: { method: 'Cash', date: today() } }) }, 201);
+  for (const [name, amount] of [['Groceries and mess', 160000], ['Salaries', 90000], ['Electricity', 70000], ['Maintenance', 40000]] as const) await owner.call('/budgets', 'PUT', { month: last, category_id: ids.get(name), amount });
+  await visit('/expenses/monthly');
+  await page.getByRole('button', { name: 'Add monthly bill' }).click();
+  await dialog.getByLabel('Name', { exact: true }).fill('Demo internet'); await dialog.getByLabel('Category').selectOption({ label: 'Internet' }); await dialog.getByLabel(/^Usual amount/).fill('8000'); await dialog.getByLabel('Due day of the month').fill('28');
+  await accessible('monthly bill form'); await save();
+  await page.getByRole('link', { name: 'Enter bill' }).click();
+  await page.waitForFunction(() => [...document.querySelectorAll('input')].some((i) => i.value.startsWith('Demo internet')));
+  await page.getByRole('button', { name: 'Save expense' }).click();
+  await page.getByRole('heading', { name: /Demo internet/ }).waitFor();
+  await page.getByRole('button', { name: 'Pay this bill' }).click();
+  assert.equal(await dialog.getByLabel('Amount').inputValue(), '8000');
+  await save('Record payment'); await page.getByText('Payment recorded.').waitFor();
+  await visit('/expenses/monthly'); await page.getByRole('link', { name: /^E-0000/ }).waitFor(); await check('monthly bills', true);
+
+  await visit('/staff');
+  await page.getByRole('button', { name: 'Add staff member' }).click();
+  await dialog.getByLabel('Name', { exact: true }).fill('Demo Cook'); await dialog.getByLabel('Job').fill('Cook'); await dialog.getByLabel('Joined on').fill(`${month}-01`); await dialog.getByLabel('Monthly salary').fill('90000');
+  await save(); await page.getByRole('button', { name: 'Pay Demo Cook' }).click();
+  await accessible('pay salary form'); await save('Record payment');
+  await page.getByText('Salary payment recorded.').waitFor(); await check('staff', true);
+
+  await visit('/budgets');
+  await page.getByRole('button', { name: "Copy last month's budgets" }).click(); await page.getByText('4 budgets copied.').waitFor();
+  await page.getByText('112.5%').first().waitFor(); await page.getByText('Over budget').first().waitFor();
+  await check('budgets', true);
+  await page.locator('.spend').getByRole('link', { name: /Groceries/ }).click();
+  await page.getByText(/^Showing Groceries and mess for/).waitFor(); await page.getByText('PKR 30,000 in this category').waitFor();
+  await check('expenses', true);
+
+  // A manager's bill waits for the owner, who sees it on the home page.
+  const manager = await h.as('manager', { username: 'demo.manager2' }), waiting = await manager.call('/expenses', 'POST', { spent_on: today(), description: 'Demo new lock', lines: [{ category_id: ids.get('Security'), amount: 1200 }], request_key: 'browser-key-waiting', paid: { method: 'Cash', date: today() } }, 201);
+  await visit(''); await page.getByRole('heading', { name: 'Where is the money going?' }).waitFor();
+  await page.getByText('1 expense waiting for your approval').waitFor(); await page.getByRole('link', { name: 'Decide' }).click();
+  await page.getByRole('link', { name: 'Decide' }).click(); await page.getByRole('button', { name: 'Approve' }).click();
+  await accessible('approve expense'); await save('Approve'); await page.getByText('Approved.', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Reverse this expense' }).click(); await dialog.getByLabel('Reason').fill('Demo entered twice'); await save('Reverse expense');
+  await page.getByText('Reversed by').waitFor(); await accessible('reversed expense');
+  assert.equal(h.db.one<any>('SELECT sum(amount) n FROM expense_payments p JOIN expenses e ON e.id=p.expense_id WHERE e.id=? OR e.reverses_id=?', waiting.id, waiting.id)!.n, 0);
+
+  await visit('/accounts');
+  await page.getByRole('button', { name: 'Move money' }).click(); await dialog.getByLabel('Amount').fill('50000'); await save(); await page.getByText('Money moved.').waitFor();
+  const held = (await owner.call('/accounts')).accounts.find((a: any) => a.method === 'Cash').balance / 100;
+  await page.getByRole('button', { name: 'Count cash' }).click(); await dialog.getByLabel('Cash counted').fill(String(held - 200));
+  await dialog.getByRole('button', { name: 'Save count' }).click(); await dialog.getByText(/reason/i).last().waitFor();
+  await dialog.getByLabel(/^Reason/).fill('Demo missing change'); await accessible('cash count form'); await save('Save count');
+  await page.getByText(/Count saved. Difference/).waitFor(); await check('accounts', true);
+
+  for (const [name, title] of [['income', 'Income and expenses'], ['cash-flow', 'Cash flow by account'], ['budget', 'Budget and actual spending'], ['collections', 'Fees collected and outstanding'], ['occupancy', 'Occupancy and cost per resident'], ['vendors', 'Vendor history'], ['salaries', 'Salary history'], ['statement', 'Resident statement']] as const) {
+    await visit(`/reports?report=${name}${name === 'statement' ? '&student=1' : ''}`); await page.getByRole('heading', { name: 'How to read this' }).waitFor();
+    assert.equal(await page.getByLabel('Report', { exact: true }).locator('option:checked').innerText(), title);
+    await check(`report ${name}`, true);
+    assert.ok((await printed()).every(([w, l]) => w === 210 && l === 297), 'reports print on A4');
+  }
+  const file = page.waitForEvent('download'); await page.getByRole('link', { name: 'Download CSV' }).click(); assert.match((await file).suggestedFilename(), /\.csv$/);
+
+  await visit('/accounts/close'); await page.getByRole('heading', { name: 'Close a month' }).waitFor(); await page.getByLabel('First month to close').waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.getByRole('link', { name: 'Budgets' }).count(), 0, 'the phone menu starts closed');
+  await page.getByRole('button', { name: 'Menu' }).click(); await accessible('phone menu');
+  await page.screenshot({ path: resolve(shots, 'phone-menu-mobile.png') });
+  await page.getByRole('link', { name: 'Budgets' }).click(); await page.getByRole('heading', { name: 'Budgets' }).waitFor();
+  assert.equal(await page.getByRole('link', { name: 'Budgets' }).count(), 0, 'and closes after choosing a page');
+  await page.goBack(); await page.setViewportSize({ width: 1440, height: 900 }); await page.getByLabel('First month to close').waitFor();
+  await check('close month', true);
+  await page.getByRole('button', { name: /^Close / }).click(); await accessible('close month question'); await save('Close the month');
+  await page.getByText('Month closed.').waitFor(); await page.getByText('Unchanged since closing').waitFor(); await accessible('closed months');
+  await owner.call('/expenses', 'POST', { spent_on: `${last}-10`, description: 'Too late', lines: [{ category_id: ids.get('Gas'), amount: 1 }], request_key: 'browser-key-too-late' }, 409);
 });
 
 test('a website inquiry reaches the dashboard', { timeout: 120_000 }, async () => {

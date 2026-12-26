@@ -10,5 +10,8 @@ export const nextMonth = (month: string) => {
   return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
 };
 export const lastDay = (month: string) => `${month}-${daysInMonth(month)}`;
+/** Dates in the words used on printed reports. */
+export const monthName = (month: string) => new Date(`${month}-01`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+export const dayName = (date: string) => new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 export const previousMonth = (month: string) => addDays(`${month}-01`, -1).slice(0, 7);
 export const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);

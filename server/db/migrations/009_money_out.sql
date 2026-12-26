@@ -61,7 +61,7 @@ CREATE TABLE expenses(
   CHECK((status='Pending')=(decided_by IS NULL))
 );
 CREATE INDEX expenses_date ON expenses(spent_on,status);
-CREATE INDEX expenses_status ON expenses(status,id);
+CREATE INDEX expenses_status ON expenses(status,spent_on);
 CREATE INDEX expenses_vendor ON expenses(vendor_id,spent_on);
 CREATE INDEX expenses_open ON expenses(due_date) WHERE status='Approved' AND paid<total AND reversed=0;
 CREATE UNIQUE INDEX expenses_one_reversal ON expenses(reverses_id) WHERE status!='Rejected';

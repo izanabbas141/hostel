@@ -52,6 +52,7 @@ aside nav, .nav-group, .aside-foot { display: grid; gap: 4px; }
 .aside-foot { margin-top: auto; }
 aside a, aside button { display: block; min-height: 44px; padding: 10px 12px; border-radius: var(--radius); color: var(--sky); text-decoration: none; font: 500 15px/24px var(--body); text-align: left; background: none; border: 0; }
 aside a:hover, aside button:hover:not(:disabled) { background: #ffffff14; color: var(--white); }
+.menu-button { display: none; }
 aside a.active { background: var(--blue); color: var(--white); font-weight: 600; }
 aside a small { display: block; color: inherit; line-height: 1.3; }
 main { padding: 32px 40px 64px; min-width: 0; max-width: 1280px; width: 100%; }
@@ -62,7 +63,7 @@ main { padding: 32px 40px 64px; min-width: 0; max-width: 1280px; width: 100%; }
 
 .panel { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-panel); padding: 24px; margin-bottom: 16px; }
 .panel h2 { margin-bottom: 12px; }
-.panel h3 { margin: 20px 0 8px; }
+.panel h3 { margin: 20px 0 8px; } .panel > h3:first-child { margin-top: 0; } .section-title { margin: 28px 0 12px; }
 .panel > .actions, .panel > .note { margin-top: 12px; }
 .narrow { max-width: 480px; } .narrow form { display: grid; gap: 16px; margin-top: 16px; } .narrow form > button { justify-self: start; }
 .todo { list-style: none; margin: 0; padding: 0; }
@@ -154,15 +155,17 @@ summary { min-height: 44px; display: flex; align-items: center; color: var(--blu
 .sheet.thermal { width: 80mm; padding: 4mm; font-size: 13px; line-height: 1.4; } .sheet.thermal.w58 { width: 58mm; padding: 2mm; font-size: 12px; }
 .thermal header { text-align: center; margin-bottom: 12px; padding-bottom: 8px; } .thermal header strong { font-size: 15px; } .sheet.thermal h1 { font-size: 16px; text-align: center; margin-bottom: 8px; } .sheet.thermal dl { grid-template-columns: 1fr; gap: 2px; margin-bottom: 12px; }
 .sheet.thermal .sums { margin-bottom: 12px; font-size: inherit; } .nowrap { white-space: nowrap; } .sheet.thermal .sums th, .sheet.thermal .sums td { font-size: inherit; padding-top: 4px; padding-bottom: 4px; } .sheet.thermal .sums th { padding-right: 8px; } .sheet.thermal footer { margin-top: 12px; text-align: center; font-size: 12px; } .thermal .signatures { gap: 12px; margin-top: 48px; }
+@page { size: A4; margin: 12mm; }
 @media print { aside, .no-print, .skip { display: none !important; } .print-only { display: block; } .shell, main { display: block; padding: 0; } .panel, .table-panel { border: 0; padding: 0; margin-bottom: 20px; break-inside: auto; } tr { break-inside: avoid; } .report table { font-size: 12px; } .report th, .report td { padding: 5px 8px; color: #000; } body { background: #fff; } .print-bar { display: none; } .print-page { padding: 0; display: block; } .sheet { border: 0; max-width: none; } }
 
-@media (max-width: 1100px) { main { padding: 24px 24px 48px; } .shell { grid-template-columns: 208px minmax(0, 1fr); } th, td { padding-left: 12px; padding-right: 12px; } }
-@media (max-width: 800px) {
+@media screen and (max-width: 1100px) { main { padding: 24px 24px 48px; } .shell { grid-template-columns: 208px minmax(0, 1fr); } th, td { padding-left: 12px; padding-right: 12px; } }
+@media screen and (max-width: 800px) {
   .shell { display: block; }
-  aside { position: static; height: auto; padding: 16px; gap: 12px; }
+  aside { position: static; height: auto; padding: 8px 16px; gap: 0 12px; display: grid; grid-template-columns: 1fr auto; align-items: center; }
+  aside .menu-button { display: block; border: 1px solid var(--sky); font-weight: 600; padding: 9px 16px; }
+  aside nav, .aside-foot { grid-column: 1 / -1; } aside:not(.open) nav, aside:not(.open) .aside-foot { display: none; }
   .brand { padding: 0 4px; }
-  aside nav { display: flex; overflow-x: auto; gap: 4px; margin: 0 -16px; padding: 4px 16px; }
-  aside nav a { white-space: nowrap; } .nav-group { display: contents; }
+  aside nav, .nav-group { grid-template-columns: 1fr 1fr; } aside nav { margin-top: 8px; } .nav-group { grid-column: 1 / -1; }
   .aside-foot { display: flex; flex-wrap: wrap; margin: 0; padding-top: 4px; } .aside-foot a small { display: none; } .aside-foot a, .aside-foot button { padding: 10px 12px; font-size: 14px; } .aside-foot a:first-child { margin-right: auto; }
   td .badge { justify-self: start; }
   main { padding: 20px 16px 48px; }
@@ -181,5 +184,7 @@ summary { min-height: 44px; display: flex; align-items: center; color: var(--blu
   td, td.money { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; padding: 4px 0; border: 0; text-align: left; white-space: normal; }
   td::before { content: attr(data-label); color: var(--slate); font-size: 14px; }
   td:first-child { display: block; font-size: 17px; } td:first-child::before { content: none; }
+  td:not(:first-child):has(> div:empty) { display: none; }
+  tfoot, tfoot tr { display: block; } tfoot td { border: 0; } tfoot tr { border-top: 2px solid var(--control); }
   td.empty { display: block; padding: 32px 0; } td.empty::before { content: none; }
 }

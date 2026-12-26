@@ -3,7 +3,7 @@ import type { Module } from '../../app.ts';
 import type { Db, Row } from '../../db/connection.ts';
 import type { Permission } from '../../../shared/permissions.ts';
 import type { Column, Report, Section } from '../../../shared/report.ts';
-import { addDays, lastDay, nextMonth, today } from '../../lib/dates.ts';
+import { addDays, dayName, lastDay, monthName, nextMonth, today } from '../../lib/dates.ts';
 import { AppError, fail } from '../../lib/errors.ts';
 import { day, parse, whole } from '../../lib/input.ts';
 import { getBrand } from '../../lib/settings.ts';
@@ -65,7 +65,7 @@ function collections(db: Db, range: Range): Report {
   const rows = db.all<Row>(`SELECT i.month,count(*) invoices,sum(total) billed,sum(paid) paid,sum(total-paid) owed,sum(iif(due_date<? AND paid<total,total-paid,0)) overdue FROM invoices i WHERE state='Issued' AND month BETWEEN ? AND ? GROUP BY month ORDER BY month`, cutoff, r.from.slice(0, 7), r.to.slice(0, 7)).map((x) => ({ ...x, part: x.billed ? usedPercent(x.paid, x.billed) : null }));
   const methods = db.all<Row>("SELECT method label,count(*) entries,sum(amount) amount FROM payments WHERE paid_on BETWEEN ? AND ? GROUP BY method ORDER BY amount DESC", r.from, r.to).map((m) => ({ ...m, label: m.label === 'Deposit' ? 'Taken from security deposits' : m.label }));
   const billed = sum(rows, 'billed'), paid = sum(rows, 'paid');
-  return { title: 'Fees collected and outstanding', ...r, notes: [`The first table follows the invoices of each month and shows how much of them is paid as of ${today()}. The second shows money received in the period, whichever month it paid for.`],
+  return { title: 'Fees collected and outstanding', ...r, notes: [`The first table follows the invoices of each month and shows how much of them is paid as of ${dayName(today())}. The second shows money received in the period, whichever month it paid for.`],
     sections: [
       { title: 'Invoices by month', columns: [col('month', 'Month', 'month'), col('invoices', 'Invoices', 'number'), col('billed', 'Billed', 'money'), col('paid', 'Paid so far', 'money'), col('part', 'Paid', 'percent'), col('owed', 'Outstanding', 'money'), col('overdue', 'Of that, overdue', 'money')], rows,
         total: { month: 'Total', invoices: sum(rows, 'invoices'), billed, paid, part: billed ? usedPercent(paid, billed) : null, owed: sum(rows, 'owed'), overdue: sum(rows, 'overdue') } },
@@ -78,9 +78,9 @@ function occupancy(db: Db, range: Range): Report {
     const from = `${m}-01`, to = lastDay(m) < today() ? lastDay(m) : today(), after = addDays(to, 1), days = Number(to.slice(8));
     const nights = db.one<{ n: number }>("SELECT coalesce(sum(julianday(min(end,?))-julianday(max(start,?))),0) n FROM bookings WHERE status IN ('Confirmed','Completed') AND start<? AND end>?", after, from, after, from)!.n;
     const spent = sum(spending(db, from, lastDay(m)), 'amount'), average = nights / days;
-    return { month: m, days, beds, average: Math.round(average * 10) / 10, full: beds ? usedPercent(average, beds) : null, spent, each: average ? Math.round(spent / average) : null };
+    return { month: m, days, beds, average: Math.round(average * 100) / 100, full: beds ? usedPercent(average, beds) : null, spent, each: average >= 1 ? Math.round(spent / average) : null };
   });
-  return { title: 'Occupancy and cost per resident', ...r, notes: ['Average residents is the nights stayed divided by the days in the month. The current month is counted up to today.', 'Cost per resident is that month\'s approved spending divided by the average residents.', 'Spaces are the ones available now, because past changes to rooms are not recorded.'],
+  return { title: 'Occupancy and cost per resident', ...r, notes: ['Average residents is the nights stayed divided by the days in the month. The current month is counted up to today.', 'Cost per resident is that month\'s approved spending divided by the average residents. It is left empty when the average is below one.', 'Spaces are the ones available now, because past changes to rooms are not recorded.'],
     sections: [{ title: 'By month', columns: [col('month', 'Month', 'month'), col('beds', 'Spaces', 'number'), col('average', 'Average residents', 'number'), col('full', 'Full', 'percent'), col('spent', 'Spending', 'money'), col('each', 'Cost per resident', 'money')], rows }] };
 }
 
@@ -112,7 +112,7 @@ function statement(db: Db, r: Range, studentId?: number): Report {
     ) ORDER BY day,kind,n`, studentId, studentId);
   let balance = sum(all.filter((x) => x.day < r.from), 'charge') - sum(all.filter((x) => x.day < r.from), 'payment');
   const rows: Row[] = [{ day: r.from, description: 'Balance brought forward', charge: null, payment: null, balance }];
-  for (const x of all.filter((x) => x.day >= r.from && x.day <= r.to)) { balance += x.charge - x.payment; rows.push({ day: x.day, description: x.description, charge: x.charge || null, payment: x.payment || null, balance }); }
+  for (const x of all.filter((x) => x.day >= r.from && x.day <= r.to)) { balance += x.charge - x.payment; rows.push({ day: x.day, description: x.description.replace(/(?<= for )\d{4}-\d\d/, monthName), charge: x.charge || null, payment: x.payment || null, balance }); }
   const NAMES: Record<string, string> = { received: 'Received', reversal: 'Reversed', dues: 'Used for unpaid fees', deduction: 'Deduction', refund: 'Returned' };
   const deposits = db.all<Row>('SELECT entry_date day,kind,reason,amount FROM deposit_entries WHERE student_id=? AND entry_date BETWEEN ? AND ? ORDER BY id', studentId, r.from, r.to).map((d) => ({ day: d.day, description: NAMES[d.kind] + (d.kind === 'deduction' ? `: ${d.reason}` : ''), amount: d.amount }));
   const held = db.one<{ n: number }>('SELECT coalesce(sum(amount),0) n FROM deposit_entries WHERE student_id=? AND entry_date<=?', studentId, r.to)!.n;

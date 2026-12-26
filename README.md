@@ -2,7 +2,7 @@
 
 Public website and private hostel dashboard. Records are kept in one SQLite file on your computer or server. No separate database is needed.
 
-**Status:** stages 1 (foundation) and 2 (fees) of 6 are built. Expenses, budgets and reports, the resident portal, the new public design and the assistant come in later stages.
+**Status:** stages 1 (foundation), 2 (fees) and 3 (expenses, budgets, accounts and reports) of 6 are built. Beds, complaints, mess, the resident portal, the new public design and the assistant come in later stages.
 
 ## Start on Windows
 
@@ -42,6 +42,11 @@ The server checks every request. Hiding a button is only a convenience.
 | Dues and reminders | Full | Full | Full | View | Own, view |
 | Reverse a payment or deposit, give a discount, cancel an invoice | Approve | Ask | Ask | No | No |
 | Check-out: deductions and refund | Approve | Prepare | Prepare | No | No |
+| Expenses | Approve | Add, approve up to a limit | Add | Ask, see own | No |
+| Budgets and money reports | Full | View | View | No | No |
+| Cash and accounts | Full, sets opening balances | Move and count | Move and count | No | No |
+| Staff salaries | Full | No | Add and pay | No | No |
+| Close a month | Close | View | View | No | No |
 | Inquiries | Full | Full | No | View, set status | No |
 
 Resident accounts are supported by the server, but the resident portal opens in stage 4. Owners and accountants must use an authenticator app. It is optional for others, on the My account page.
@@ -73,6 +78,21 @@ Receipts and invoices print on A4 or thermal paper (58 or 80 mm). To get a PDF, 
 
 Upgrading from version 1 turns each monthly fee into one invoice and, if something was received, one payment marked "Imported". Their due and payment dates show as not recorded, because version 1 did not keep them. The old table is kept, read-only, as `fees_v1`.
 
+## Money out, month by month
+
+1. **Settings, once:** the largest bill a manager may approve. Until it is set, every bill waits for the owner. Managers never approve their own bills, salaries or reversals.
+2. **Cash and accounts, once:** the owner enters the opening balance of cash, bank, JazzCash and Easypaisa. Cash can be counted after that.
+3. **Budgets, every month:** set an amount for each category, or copy last month's. A category warns at 80% and again at 100%.
+4. **When a bill comes:** "Add expense". One bill can be split over several categories and can have photos. Mark it as paid, or give a date to pay by. A bill counts as spending, and money leaves an account, only after approval.
+5. **Bills that come every month:** "Monthly bills" on the Expenses page fills in the form. Each bill can be entered once for a month.
+6. **Salaries:** the owner sets each salary. The accountant pays it, in parts if needed, but never more than the salary.
+7. **Every day:** "Count cash". Any difference needs a reason. Moving cash to the bank is "Move money", which is not income or spending.
+8. **End of the month:** the owner closes it. A closed month cannot change or be opened again. Corrections go into the open month and point to the original.
+
+Expenses are never edited or deleted. A mistake is corrected with "Reverse this expense", then a new entry.
+
+Reports show **billed** figures (invoices and bills of the month, paid or not) and **received and paid** figures (money on the day it moved) separately. Do not add them together. Each report prints on A4, saves as PDF from the print window, and downloads as CSV for Excel.
+
 ## Try it without touching real records
 
 Payments cannot be deleted, so practise in a separate folder. In a new PowerShell window:
@@ -88,6 +108,8 @@ Setup asks you to create a practice owner. Close that window when you finish, so
 ## Backups
 
 The server makes one encrypted backup each day it runs, in `data/backups`, and checks that it opens and has the same totals. Daily backups are kept for 30 days, which you can change in Settings.
+
+Bill photos are encrypted in `data/files` and copied to `files` in the backup folder. Restore brings them back. They need the same `APP_KEY`.
 
 These are on the same disk as your records. For a second copy, add a USB drive or synced folder to `.env` and restart:
 
@@ -133,7 +155,8 @@ TRUST_PROXY=127.0.0.1
 ## Where things are
 
 - `shared/` holds the name and the permission table, used by both sides.
-- `server/modules/` has one file for each area: sign-in, users, rooms, residents, bookings, inquiries, settings, audit log, backups. `billing/` has fee plans, invoices, payments, approvals and dues.
+- `server/modules/` has one file for each area: sign-in, users, rooms, residents, bookings, inquiries, settings, audit log, backups. `billing/` has fee plans, invoices, payments, approvals and dues. `money/` has expenses, salaries, budgets, accounts, month close and reports.
+- `server/lib/files.ts` checks, redraws and encrypts bill photos. It uses the `sharp` package, because redrawing a photo is the safe way to remove hidden data such as its location.
 - `server/db/migrations/` has numbered database changes. Never edit one that has been applied. Add a new one.
 - `server/cli/` has the setup, backup and restore commands.
 - `src/public/` is the website and `src/admin/` is the dashboard.

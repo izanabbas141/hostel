@@ -14,6 +14,11 @@ const SALARY = "source='expense' AND source_id IN (SELECT id FROM expenses WHERE
 /** For people who may not see salaries: one salary total for each day and account. */
 const HIDDEN = `SELECT day,method,kind,amount,source,source_id FROM money_moves WHERE NOT (${SALARY}) UNION ALL SELECT day,method,'salaries',sum(amount),'salaries',0 FROM money_moves WHERE ${SALARY} GROUP BY day,method`;
 
+const DETAIL: Record<string, string> = {
+  expense: 'SELECT description d FROM expenses WHERE id=?', transfer: 'SELECT note d FROM transfers WHERE id=?', count: 'SELECT reason d FROM cash_counts WHERE id=?',
+  payment: 'SELECT s.name d FROM payments p JOIN students s ON s.id=p.student_id WHERE p.id=?', deposit: 'SELECT s.name d FROM deposit_entries e JOIN students s ON s.id=e.student_id WHERE e.id=?',
+};
+
 export const accountRoutes: Module = (app, { db }) => {
   const read = { config: { access: 'accounts.read' } } as const, write = { config: { access: 'accounts.write' } } as const, close = { config: { access: 'months.close' } } as const;
   const balance = (m: string) => balanceBefore(db, m, addDays(today(), 1));
@@ -37,7 +42,9 @@ export const accountRoutes: Module = (app, { db }) => {
   });
   app.get('/api/account-moves', read, (req) => {
     const q = parse(listQuery.extend({ method: method.optional() }), req.query);
-    return list(db, q, { select: '*', from: `(SELECT row_number() OVER (ORDER BY day,source,source_id,amount) id,m.* FROM (${can(req.user!.role, 'salaries.read') ? 'SELECT * FROM money_moves' : HIDDEN}) m) m`, where: q.method ? ['m.method=?'] : [], args: q.method ? [q.method] : [], search: ['m.kind', 'm.day'], sorts: { date: 'm.day', amount: 'm.amount' }, defaultSort: ['date', 'desc'], id: 'm.id' });
+    const page = list(db, q, { select: 'm.*', from: `(${can(req.user!.role, 'salaries.read') ? 'SELECT * FROM money_moves' : HIDDEN}) m`, where: q.method ? ['m.method=?'] : [], args: q.method ? [q.method] : [], search: ['m.kind', 'm.day'], sorts: { date: 'm.day', amount: 'm.amount' }, defaultSort: ['date', 'desc'], id: 'm.source,m.source_id,m.amount' });
+    // Looked up only for the rows on this page.
+    return { ...page, items: page.items.map((m, i) => ({ ...m, id: i, detail: DETAIL[m.source] ? db.one<{ d: string }>(DETAIL[m.source]!, m.source_id)?.d ?? '' : '' })) };
   });
   /** Moving money between your own accounts is neither income nor spending. */
   app.post('/api/transfers', write, (req, reply) => {

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { Module } from '../../app.ts';
 import type { Row } from '../../db/connection.ts';
 import { actorOf, audit } from '../../lib/audit.ts';
-import { lastDay, today } from '../../lib/dates.ts';
+import { lastDay, monthName, today } from '../../lib/dates.ts';
 import { AppError, fail } from '../../lib/errors.ts';
 import { day, idOf, month, optionalText, parse, text } from '../../lib/input.ts';
 import { above, key, method, past, person } from '../billing/payments.ts';
@@ -72,7 +72,7 @@ export const salaryRoutes: Module = (app, { db }) => {
         const closed = closedThrough(db), end = lastDay(b.month), category = db.one<{ id: number }>("SELECT id FROM expense_categories WHERE key='salaries'")!.id;
         const made = enterExpense(db, {
           // The cost belongs to the month that was worked, unless that month is closed.
-          spent_on: (closed && b.month <= closed) || end > today() ? today() : end, description: `Salary for ${b.month}, ${s.name}`, notes: b.note, lines: [{ category_id: category, amount: total, note: '' }], staff_id: id, salary_month: b.month, key: null,
+          spent_on: (closed && b.month <= closed) || end > today() ? today() : end, description: `Salary for ${monthName(b.month)}, ${s.name}`, notes: b.note, lines: [{ category_id: category, amount: total, note: '' }], staff_id: id, salary_month: b.month, key: null,
         }, by);
         decideExpense(db, made, true, 'Salary set by the owner', by);
         e = bill(id, b.month)!;

@@ -66,7 +66,7 @@ function useIdle(minutes: number | undefined, signOut: () => void) {
 }
 
 export function AdminApp() {
-  const [session, setSession] = useState<SessionInfo | null>(null), [error, setError] = useState(''), [message, setMessage] = useState('');
+  const [menu, setMenu] = useState(false), [session, setSession] = useState<SessionInfo | null>(null), [error, setError] = useState(''), [message, setMessage] = useState('');
   const site = useSite(), { pathname } = useLocation(), navigate = useNavigate(), main = useRef<HTMLElement>(null);
   const refresh = useCallback(async () => {
     try { setSession(await getSession()); setError(''); setMessage(''); } catch (e) { setError((e as Error).message); }
@@ -85,6 +85,7 @@ export function AdminApp() {
     return () => removeEventListener('signed-out', out);
   }, [refresh]);
   const full = session?.stage === 'full';
+  useEffect(() => setMenu(false), [pathname]);
   useIdle(full ? session.idleMinutes : undefined, idleOut);
 
   const pages = full ? PAGES.filter((p) => session.permissions.includes(p.needs)) : [];
@@ -106,9 +107,10 @@ export function AdminApp() {
   return <SessionContext.Provider value={{ session, refresh }}>
     <a className="skip" href="#content">Skip to content</a>
     <div className="shell">
-      <aside>
+      <aside className={menu ? 'open' : undefined}>
         <p className="brand">{site.shortName}</p>
-        <nav aria-label="Dashboard">{daily.map(link)}{control.length > 0 && <div className="nav-group">{control.map(link)}</div>}</nav>
+        <button type="button" className="menu-button" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu(!menu)}>Menu</button>
+        <nav id="menu" aria-label="Dashboard">{daily.map(link)}{control.length > 0 && <div className="nav-group">{control.map(link)}</div>}</nav>
         <div className="aside-foot"><NavLink to="/account">{session.user!.displayName || session.user!.username}<small>{ROLE_NAMES[session.user!.role]}</small></NavLink>
           <a href="/">View website</a><button type="button" onClick={() => void signOut()}>Sign out</button></div>
       </aside>
