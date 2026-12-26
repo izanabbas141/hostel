@@ -33,7 +33,7 @@ function RecordPage(p: {
 }
 
 export function Rooms() {
-  const { can } = useSession(), places = useLoad<{ buildings: string[]; floors: string[] }>('/places');
+  const { can } = useSession(), places = useLoad<{ buildings: string[]; floors: string[]; types: { id: number; name: string; kind: string }[] }>('/places');
   return <RecordPage title="Rooms and flats" endpoint="/units" add="Add room or flat" noun="room or flat" writable={can('units.write')} removable label={(r) => r.name}
     search="Search by room name" empty="No rooms or flats yet." filters={[{ name: 'type', label: 'Type', options: [['Hostel', 'Hostel rooms'], ['Flat', 'Flats']] }]}
     columns={[
@@ -48,10 +48,11 @@ export function Rooms() {
       { name: 'name', label: 'Room or flat number' }, { name: 'type', label: 'Type', type: 'select', options: [['Hostel', 'Hostel room'], ['Flat', 'Flat']] },
       { name: 'building', label: 'Building', optional: true, suggestions: places.data?.buildings }, { name: 'floor', label: 'Floor', optional: true, suggestions: places.data?.floors },
       { name: 'capacity', label: 'Number of beds', type: 'number', help: 'Use 1 for a flat rented to one tenant. Nobody is moved when you add a bed.' }, { name: 'rent', label: 'Monthly rate', type: 'money' },
+      { name: 'type_id', label: 'Counts on the website as', type: 'select', optional: true, options: [['', 'No type'], ...(places.data?.types ?? []).map((x) => [String(x.id), x.name] as const)], help: 'The website shows how many places of each type are free.' },
       { name: 'maintenance', label: 'Under maintenance', type: 'check' },
     ]}
-    blank={{ name: '', building: '', floor: '', type: 'Hostel', capacity: '1', rent: '', maintenance: false }}
-    edit={(u) => ({ name: u.name, building: u.building, floor: u.floor, type: u.type, capacity: String(u.capacity), rent: rupees(u.rent), maintenance: Boolean(u.maintenance) })} />;
+    blank={{ name: '', building: '', floor: '', type: 'Hostel', capacity: '1', rent: '', type_id: '', maintenance: false }}
+    edit={(u) => ({ name: u.name, building: u.building, floor: u.floor, type: u.type, capacity: String(u.capacity), rent: rupees(u.rent), type_id: String(u.type_id ?? ''), maintenance: Boolean(u.maintenance) })} />;
 }
 
 export function Residents() {
@@ -92,14 +93,14 @@ export function Inquiries() {
   const { can } = useSession(), go = useNavigate(), [turn, setTurn] = useState(0), [notice, say] = useNotice(), [open, setOpen] = useState<{ kind: 'edit' | 'convert'; row: Row } | null>(null), row = open?.row;
   const columns = useMemo<Column<Row>[]>(() => [
     { id: 'name', header: 'Name', cell: (i) => <><strong>{i.details.name}</strong><br /><a href={`tel:${i.details.phone.replace(/[^\d+]/g, '')}`}>{i.details.phone}</a>{i.details.email && <><br />{i.details.email}</>}</> }, { id: 'created', header: 'Received', sort: 'created', cell: (i) => showTime(i.created) },
-    { id: 'request', header: 'Wants', cell: (i) => <>{[i.details.type, i.details.room, i.details.date && `from ${i.details.date}`, i.details.duration, i.details.persons && `${i.details.persons} people`].filter(Boolean).join(', ') || 'Not given'}{i.details.message && <><br /><small>{i.details.message}</small></>}</> },
+    { id: 'request', header: 'Wants', cell: (i) => <>{[i.details.type, i.details.room, i.details.date && `from ${i.details.date}`, i.details.visit && `visit on ${showDate(i.details.visit)}`, i.details.duration, i.details.persons && `${i.details.persons} people`].filter(Boolean).join(', ') || 'Not given'}{i.details.message && <><br /><small>{i.details.message}</small></>}</> },
     { id: 'status', header: 'Status', sort: 'status', cell: (i) => <><Badge>{i.status}</Badge>{i.status === 'Visit' && i.visit_on && <> {showDate(i.visit_on)}</>}{i.note && <><br /><small>{i.note}</small></>}</> },
     { id: 'act', header: 'Actions', cell: (i) => <div className="actions">{can('inquiries.write') && <button type="button" className="quiet" aria-label={`Update inquiry from ${i.details.name}`} onClick={() => setOpen({ kind: 'edit', row: i })}>Update</button>}
       {i.student_id ? <Link className="button quiet" to={`/residents/${i.student_id}`}>Open resident</Link> : can('students.write') && i.status !== 'Closed' && <button type="button" className="quiet" aria-label={`Make resident: ${i.details.name}`} onClick={() => setOpen({ kind: 'convert', row: i })}>Make resident</button>}</div> },
   ], []);
   return <><PageHead title="Inquiries" />{notice}
     <DataTable<Row> endpoint="/inquiries" name="Inquiries" columns={columns} searchLabel="Search by name, phone or message" empty="No inquiries yet. Requests from the website appear here." refresh={turn} filters={[{ name: 'status', label: 'Status', options: PIPELINE }]} />
-    {open?.kind === 'edit' && <FormDialog title={`Inquiry from ${row!.details.name}`} onClose={() => setOpen(null)} initial={{ status: row!.status, visit_on: row!.visit_on ?? '', note: row!.note }} fields={[{ name: 'status', label: 'Status', type: 'select', options: PIPELINE }, { name: 'visit_on', label: 'Day of the visit', type: 'date', when: (v) => v.status === 'Visit' }, { name: 'note', label: 'Note', type: 'textarea', optional: true }]}
+    {open?.kind === 'edit' && <FormDialog title={`Inquiry from ${row!.details.name}`} onClose={() => setOpen(null)} initial={{ status: row!.status, visit_on: row!.visit_on ?? row!.details.visit ?? '', note: row!.note }} fields={[{ name: 'status', label: 'Status', type: 'select', options: PIPELINE }, { name: 'visit_on', label: 'Day of the visit', type: 'date', when: (v) => v.status === 'Visit' }, { name: 'note', label: 'Note', type: 'textarea', optional: true }]}
       onSave={async (v) => { await api(`/inquiries/${row!.id}`, 'PUT', v); say('Inquiry saved.'); setTurn((n) => n + 1); }} />}
     {open?.kind === 'convert' && <FormDialog title={`Make ${row!.details.name} a resident`} submit="Add resident and choose a bed" onClose={() => setOpen(null)} initial={{ name: row!.details.name, phone: row!.details.phone, email: row!.details.email ?? '' }} fields={[{ name: 'name', label: 'Full name' }, { name: 'phone', label: 'Phone' }, { name: 'email', label: 'Email', type: 'email', optional: true }]}
       note="The next step is the booking." onSave={async (v) => { const r = await api<{ id: number }>(`/inquiries/${row!.id}/convert`, 'POST', v); setTimeout(() => go(`/bookings?resident=${r.id}`)); }} />}</>;

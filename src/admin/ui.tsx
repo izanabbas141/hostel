@@ -50,6 +50,7 @@ export function useLoad<T>(path: string | null) {
 }
 
 const TONES: Record<string, string> = {
+  'On the website': 'good', 'Main photo': 'good',
   Paid: 'good', Confirmed: 'good', Available: 'good', Active: 'good', Saved: 'good', Copied: 'good',
   'Within budget': 'good', 'Nearly used': 'warn', 'Fully used': 'warn', 'Over budget': 'bad', Approved: 'good', 'Partly paid': 'warn', Waiting: 'warn', 'Reversal asked': 'warn', Overdue: 'bad', New: 'warn', Maintenance: 'warn', Open: 'warn', Urgent: 'bad', Resolved: 'good', Low: 'warn', Enough: 'good', Visit: 'warn', Booked: 'good', 'To do': 'warn', Done: 'good', 'Nothing due': 'good', 'Reference used before': 'bad', Cancelled: '', Rejected: 'bad', 'Not set': 'warn', Unpaid: 'bad', Failed: 'bad',
 };

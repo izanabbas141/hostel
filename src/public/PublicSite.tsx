@@ -1,273 +1,129 @@
-import {useEffect, useState, type FormEvent} from 'react';
-import {AnimatePresence, motion, useReducedMotion} from 'framer-motion';
-import {
-  ArrowRight, ArrowUpRight, BedDouble, Building2, Check,
-  ChevronLeft, ChevronRight, Clock3, Coffee, Compass, House, KeyRound,
-  Mail, MapPin, Menu, MessageCircle, ParkingSquare, Phone, ShieldCheck,
-  Sparkles, Users, Wifi, X, Zap, type LucideIcon
-} from 'lucide-react';
-import {api} from '../shared/api.ts';
-import {useSite} from '../shared/site.ts';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { api } from '../shared/api.ts';
+import { LangContext, useLang, useLangState } from '../shared/lang.ts';
+import { URDU } from './urdu.ts';
 
-const heroSlides = [
-  {
-    image:"https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2200&q=85",
-    eyebrow:"COMFORT • SECURITY • COMMUNITY",
-    title:"Your Home Away From Home",
-    text:"Premium, comfortable and secure accommodation for boys in Islamabad."
-  },
-  {
-    image:"https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=2200&q=85",
-    eyebrow:"BUILT FOR BETTER LIVING",
-    title:"Comfort Designed For You",
-    text:"Well-furnished rooms designed for comfortable living and productive study."
-  },
-  {
-    image:"https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=2200&q=85",
-    eyebrow:"LIVE • CONNECT • BELONG",
-    title:"A Place That Feels Right",
-    text:"A welcoming environment for students and professionals."
-  },
-  {
-    image:"https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=2200&q=85",
-    eyebrow:"SPACE • PRIVACY • FLEXIBILITY",
-    title:"More Space. More Privacy.",
-    text:"Explore comfortable flats for residents looking for independent living."
-  },
-  {
-    image:"https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=2200&q=85",
-    eyebrow:"STUDY • WORK • RELAX",
-    title:"Everything In One Place",
-    text:"A convenient living experience designed around your everyday routine."
-  }
-];
+interface Photo { id: number; type_id: number | null; caption: string; width: number; height: number; hero: number; widths: number[] }
+interface RoomType { id: number; kind: 'Hostel' | 'Flat'; name: string; description: string; features: string[]; price: number | null; free: number | null }
+interface Item { id: number; kind: 'facility' | 'rule' | 'faq'; title: string; body: string }
+export type SiteData = Record<`${'brand' | 'contact' | 'site'}.${string}`, string | null> & { free: { hostel: number | null; flat: number | null } | null; photos: Photo[]; types: RoomType[]; items: Item[] };
 
-const rooms = [
-  {id:1,type:"Hostel",name:"Single Room",desc:"Private, practical accommodation for focused living.",image:"https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=1000&q=80",features:["Private room","Comfortable bed","Study table","Wardrobe","Wi-Fi","Power backup"]},
-  {id:2,type:"Hostel",name:"Shared Room",desc:"A comfortable shared setup with the essentials close at hand.",image:"https://images.unsplash.com/photo-1554995207-c18c203602cb?auto=format&fit=crop&w=1000&q=80",features:["Shared accommodation","Comfortable beds","Study area","Wardrobe","Wi-Fi","Common facilities"]},
-  {id:3,type:"Hostel",name:"Premium Room",desc:"Extra space and refined furniture for a more elevated stay.",image:"https://images.unsplash.com/photo-1618220179428-22790b461013?auto=format&fit=crop&w=1000&q=80",features:["Spacious room","Premium furniture","Study/work area","Wardrobe","Wi-Fi","Additional comfort"]}
-];
+const price = (paisa: number) => `PKR ${(paisa / 100).toLocaleString('en-US')}`;
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
 
-const flats = [
-  {id:4,type:"Flats",name:"Studio Flat",desc:"A compact independent setup for flexible everyday living.",image:"https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1000&q=80",features:["Private living space","Bedroom area","Kitchen","Bathroom","Wi-Fi","Furnished options"]},
-  {id:5,type:"Flats",name:"1-Bed Flat",desc:"A balanced one-bedroom layout with room to live independently.",image:"https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1000&q=80",features:["Bedroom","Living area","Kitchen","Bathroom","Furnished options","Parking"]},
-  {id:6,type:"Flats",name:"2-Bed Flat",desc:"A spacious option with separate bedrooms and a comfortable living area.",image:"https://images.unsplash.com/photo-1600607688969-a5bfcd646154?auto=format&fit=crop&w=1000&q=80",features:["Two bedrooms","Living room","Kitchen","Bathroom","Spacious layout","Parking"]}
-];
+/** Each device downloads the smallest copy that is sharp enough. */
+function Picture({ photo, sizes, early = false, alt = photo.caption }: { photo: Photo; sizes: string; early?: boolean; alt?: string }) {
+  const set = (f: string) => photo.widths.map((w) => `/api/photos/${photo.id}/${w}.${f} ${w}w`).join(', ');
+  return <picture><source type="image/avif" srcSet={set('avif')} sizes={sizes} />
+    <img src={`/api/photos/${photo.id}/${photo.widths[0]}.webp`} srcSet={set('webp')} sizes={sizes} width={photo.width} height={photo.height} alt={alt} loading={early ? 'eager' : 'lazy'} fetchPriority={early ? 'high' : 'auto'} decoding="async" /></picture>;
+}
 
-const facilities: [LucideIcon,string,string][] = [
-  [ShieldCheck,"24/7 Security","A security-focused environment for residents."],
-  [Wifi,"High-Speed Wi-Fi","Stay connected for study, work and entertainment."],
-  [BedDouble,"Furnished Rooms","Practical furniture for comfortable daily living."],
-  [Zap,"Power Backup","Keep essential routines running during outages."],
-  [Sparkles,"Clean Environment","Well-maintained spaces for everyday comfort."],
-  [ParkingSquare,"Parking","Convenient parking options, subject to availability."],
-  [Coffee,"Dining Area","A practical space for meals and social time."],
-  [House,"Common Spaces","Useful areas to relax, connect and unwind."],
-  [KeyRound,"Maintenance Support","A clear route for accommodation-related support."],
-  [Users,"Study-Friendly","Spaces designed with student routines in mind."],
-  [Clock3,"Flexible Living","Accommodation options for different lifestyles."],
-  [Compass,"Islamabad Location","Conveniently positioned within Islamabad."]
-];
+function FreeToday({ free }: { free: NonNullable<SiteData['free']> }) {
+  const { t } = useLang(), rows = ([['Hostel rooms', free.hostel, 'bed free', 'beds free'], ['Flats', free.flat, 'space free', 'spaces free']] as const).filter(([, n]) => n !== null);
+  if (!rows.length) return null;
+  return <section className="board" aria-labelledby="free"><h2 id="free">{t('Free today')}</h2>
+    <dl>{rows.map(([name, n, one, many]) => <div key={name}><dt>{t(name)}</dt><dd>{n ? <><b>{n}</b> {t(n === 1 ? one : many)}</> : t('Full. Ask us about the next free date.')}</dd></div>)}</dl>
+    <p>{t('Counted from our room register.')}</p></section>;
+}
 
-interface Item {id:number;type:string;name:string;desc:string;image:string;features:string[]}
-const blankForm={name:"",phone:"",email:"",type:"Hostel",room:"",date:"",duration:"",persons:"",message:""};
+function Rooms({ types, photos, choose }: { types: RoomType[]; photos: Photo[]; choose: (name: string) => void }) {
+  const { t } = useLang();
+  return <>{(['Hostel', 'Flat'] as const).map((kind) => {
+    const list = types.filter((x) => x.kind === kind);
+    return list.length > 0 && <section key={kind} id={kind === 'Hostel' ? 'rooms' : 'flats'} className="band"><h2>{t(kind === 'Hostel' ? 'Hostel rooms' : 'Flats')}</h2><ul className="types">{list.map((x) => {
+      const photo = photos.find((p) => p.type_id === x.id);
+      return <li key={x.id} className={photo ? 'with-photo' : undefined}>
+        {photo && <Picture photo={photo} sizes="(max-width: 800px) 100vw, 360px" />}
+        <div><h3 dir="auto">{t(x.name)}</h3>{x.description && <p dir="auto">{t(x.description)}</p>}{x.features.length > 0 && <ul className="features">{x.features.map((f) => <li key={f}><bdi>{t(f)}</bdi></li>)}</ul>}</div>
+        <div className="terms">{x.price ? <p><b dir="ltr">{price(x.price)}</b> {t('a month')}</p> : <p>{t('Price is not published. Please ask us.')}</p>}
+          {x.free !== null && <p>{x.free ? t(x.free === 1 ? '{n} place free today' : '{n} places free today', { n: x.free }) : t('Full today')}</p>}
+          <a className="button plain" href="#visit" aria-label={`${t('Ask about this')}: ${t(x.name)}`} onClick={() => choose(x.name)}>{t('Ask about this')}</a></div>
+      </li>;
+    })}</ul></section>;
+  })}</>;
+}
 
-export function PublicSite(){
-  const site=useSite(), still=useReducedMotion();
-  const [slide,setSlide]=useState(0);
-  const [menu,setMenu]=useState(false);
-  const [lightbox,setLightbox]=useState<string|null>(null);
-  const [form,setForm]=useState(blankForm);
-  const [sent,setSent]=useState(false);
-  const [submitting,setSubmitting]=useState(false);
-  const [submitError,setSubmitError]=useState("");
+function Gallery({ photos }: { photos: Photo[] }) {
+  const { t } = useLang(), [at, setAt] = useState<number | null>(null), box = useRef<HTMLDialogElement>(null), open = at !== null, photo = at === null ? null : photos[at]!;
+  useEffect(() => { if (open) box.current?.showModal(); }, [open]);
+  const step = (n: number) => setAt((i) => (i! + n + photos.length) % photos.length);
+  return <section id="photos" className="band"><h2>{t('Photos')}</h2>
+    <ul className="gallery">{photos.map((p, i) => <li key={p.id}><button type="button" onClick={() => setAt(i)}><Picture photo={p} sizes="(max-width: 600px) 50vw, 380px" /><span dir="auto">{p.caption}</span></button></li>)}</ul>
+    {photo && <dialog ref={box} aria-label={photo.caption} onClose={() => setAt(null)} onKeyDown={(e) => { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); }}>
+      <Picture photo={photo} sizes="100vw" /><div className="viewer"><p dir="auto">{photo.caption}</p><div>{photos.length > 1 && <><button type="button" className="plain" onClick={() => step(-1)}>{t('Previous')}</button><button type="button" className="plain" onClick={() => step(1)}>{t('Next')}</button></>}<button type="button" onClick={() => box.current?.close()}>{t('Close')}</button></div></div></dialog>}
+  </section>;
+}
 
-  useEffect(()=>{
-    if(still)return;
-    const id=setInterval(()=>setSlide(s=>(s+1)%heroSlides.length),4000);
-    return()=>clearInterval(id);
-  },[still]);
+function Place({ site }: { site: SiteData }) {
+  const { t } = useLang(), [map, setMap] = useState(false), address = site['contact.address'], link = site['contact.maps_url'], embed = site['site.map_embed'];
+  return <section id="location" className="band"><h2>{t('Where we are')}</h2>
+    <address dir="auto">{address ?? t('Islamabad, Pakistan')}</address>
+    <div className="map">{map ? <iframe src={embed!} title={t('Map of the hostel')} referrerPolicy="no-referrer-when-downgrade" allowFullScreen /> : embed && <div><button type="button" className="plain" onClick={() => setMap(true)}>{t('Show the map')}</button><p>{t('The map comes from Google, which will see that you opened it.')}</p></div>}</div>
+    {link && <p><a href={link} target="_blank" rel="noreferrer">{t('Get directions in Google Maps')}</a></p>}
+  </section>;
+}
 
-  const next=()=>setSlide(s=>(s+1)%heroSlides.length);
-  const prev=()=>setSlide(s=>(s-1+heroSlides.length)%heroSlides.length);
-  const submit=async (e:FormEvent)=>{
-    e.preventDefault(); if(submitting)return;
-    setSubmitting(true);setSubmitError("");setSent(false);
-    try{await api('/inquiries','POST',form);setSent(true);setForm(blankForm);}
-    catch(x){setSubmitError((x as Error).message);}
-    finally{setSubmitting(false);}
+const EMPTY = { name: '', phone: '', visit: '', message: '' };
+function Visit({ types, wanted, setWanted }: { types: RoomType[]; wanted: string; setWanted: (v: string) => void }) {
+  const { t, lang } = useLang(), id = useId(), [v, setV] = useState(EMPTY), [errors, setErrors] = useState<Partial<typeof EMPTY>>({}), [problem, setProblem] = useState(''), [busy, setBusy] = useState(false), [done, setDone] = useState<typeof EMPTY | null>(null), thanks = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (done) thanks.current?.focus(); }, [done]);
+  const send = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (busy) return;
+    const form = e.currentTarget, bad: Partial<typeof EMPTY> = {};
+    if (!v.name.trim()) bad.name = 'Please enter your name.';
+    if (v.phone.replace(/\D/g, '').length < 7) bad.phone = 'Please enter a phone number we can call.';
+    if (!v.visit) bad.visit = 'Please choose a day.'; else if (v.visit < today()) bad.visit = 'Please choose today or a later day.';
+    setErrors(bad); setProblem('');
+    if (Object.keys(bad).length) { setTimeout(() => form.querySelector<HTMLElement>('[aria-invalid]')?.focus()); return; }
+    setBusy(true);
+    const type = types.find((x) => x.name === wanted);
+    try { await api('/inquiries', 'POST', { ...v, type: type ? (type.kind === 'Flat' ? 'Flat' : 'Hostel room') : wanted, room: type?.name ?? '' }); setDone(v); setV(EMPTY); } catch (x) { setProblem((x as Error).message); } finally { setBusy(false); }
   };
+  const field = (name: keyof typeof EMPTY, label: string, props: object) => <div className="field"><label htmlFor={id + name}>{t(label)}</label>
+    <input id={id + name} name={name} value={v[name]} onChange={(e) => setV({ ...v, [name]: e.target.value })} required aria-invalid={Boolean(errors[name]) || undefined} aria-describedby={errors[name] ? `${id}${name}e` : undefined} {...props} />{errors[name] && <p className="error" id={`${id}${name}e`}>{t(errors[name])}</p>}</div>;
+  if (done) return <div className="thanks" role="status"><h3 ref={thanks} tabIndex={-1}>{t('Thank you. We have your request.')}</h3>
+    <p>{t('You asked to visit on {day}. This is a request, not a booking: the office will call you to agree on a time.', { day: new Date(done.visit).toLocaleDateString(lang === 'ur' ? 'ur-PK-u-nu-latn' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) })}</p>
+    <button type="button" className="plain" onClick={() => setDone(null)}>{t('Send another request')}</button></div>;
+  return <form noValidate onSubmit={(e) => void send(e)}>
+    {problem && <p role="alert" className="error box">{t(problem)}</p>}
+    {field('name', 'Your name', { autoComplete: 'name', maxLength: 120 })}{field('phone', 'Phone number', { type: 'tel', autoComplete: 'tel', maxLength: 40, dir: 'ltr' })}
+    <div className="field"><label htmlFor={`${id}w`}>{t('What are you looking for?')}</label><select id={`${id}w`} value={wanted} onChange={(e) => setWanted(e.target.value)}><option value="">{t('Not sure yet')}</option>
+      {types.length ? types.map((x) => <option key={x.id} value={x.name}>{t(x.name)}</option>) : <><option value="Hostel room">{t('Hostel room')}</option><option value="Flat">{t('Flat')}</option></>}</select></div>
+    {field('visit', 'Day you would like to visit', { type: 'date', min: today() })}
+    <div className="field wide"><label htmlFor={`${id}m`}>{t('Anything we should know?')} <span>({t('optional')})</span></label><textarea id={`${id}m`} rows={3} maxLength={1000} value={v.message} onChange={(e) => setV({ ...v, message: e.target.value })} /></div>
+    <div className="wide"><button disabled={busy}>{busy ? t('Sending…') : t('Send visit request')}</button><p className="small">{t('We use your name and number only to answer this request.')}</p></div>
+  </form>;
+}
 
-  return <div className="app">
-    <div className="progress"><span style={{width:`${((slide+1)/heroSlides.length)*100}%`}}/></div>
-
-    <header className="navbar">
-      <a className="brand" href="#home" onClick={()=>setMenu(false)}>
-        <b className="brand-full">{site.name}</b><b className="brand-short">{site.shortName}</b>
-      </a>
-      <nav className={menu?"nav-links open":"nav-links"}>
-        {["Home","About","Hostels","Flats","Facilities","Gallery","Location","Contact"].map(x=>
-          <a key={x} href={"#"+x.toLowerCase()} onClick={()=>setMenu(false)}>{x}</a>
-        )}
-        <a href="/admin">Admin Login</a>
-        <a className="nav-cta" href="#booking">Book Now <ArrowUpRight size={16}/></a>
-      </nav>
-      <button className="menu-btn" onClick={()=>setMenu(!menu)} aria-label="Toggle menu">{menu?<X/>:<Menu/>}</button>
-    </header>
-
-    <main>
-      <section id="home" className="hero">
-        <AnimatePresence mode="wait">
-          <motion.div key={slide} className="hero-bg" initial={{opacity:0,scale:1.04}} animate={{opacity:1,scale:1}} exit={{opacity:0}} transition={{duration:.8}} style={{backgroundImage:`url(${heroSlides[slide]!.image})`}}/>
-        </AnimatePresence>
-        <div className="hero-overlay"/>
-        <div className="hero-grid"/>
-        <div className="hero-content">
-          <motion.div initial={{y:25,opacity:0}} animate={{y:0,opacity:1}} transition={{delay:.2}} className="eyebrow"><span/> {heroSlides[slide]!.eyebrow}</motion.div>
-          <motion.h1 key={"h"+slide} initial={{y:30,opacity:0}} animate={{y:0,opacity:1}} transition={{delay:.15}}>{heroSlides[slide]!.title}</motion.h1>
-          <motion.p key={"p"+slide} initial={{y:20,opacity:0}} animate={{y:0,opacity:1}} transition={{delay:.25}}>{heroSlides[slide]!.text}</motion.p>
-          <div className="hero-actions">
-            <a className="btn gold" href="#hostels">Explore Rooms <ArrowRight size={18}/></a>
-            <a className="btn ghost" href="#flats">Explore Flats</a>
-          </div>
-          <div className="hero-trust"><span>Comfortable <i/> Secure <i/> Convenient</span></div>
-        </div>
-        <div className="slider-controls">
-          <button onClick={prev} aria-label="Previous slide"><ChevronLeft/></button>
-          <div className="dots">{heroSlides.map((_,i)=><button key={i} className={i===slide?"active":""} onClick={()=>setSlide(i)} aria-label={`Slide ${i+1}`}/>)}</div>
-          <button onClick={next} aria-label="Next slide"><ChevronRight/></button>
-        </div>
-        <div className="scroll-cue">SCROLL <span/></div>
-      </section>
-
-      <section className="feature-strip">
-        {([[ShieldCheck,"24/7 Security","Your safety is our priority."],[Wifi,"High-Speed Wi-Fi","Stay connected."],[BedDouble,"Furnished Rooms","Comfortable & practical."],[Zap,"Power Backup","Stay comfortable."],[Sparkles,"Clean Environment","Well maintained."],[Compass,"Prime Location","Convenient Islamabad access."]] as [LucideIcon,string,string][]).map(([I,t,d])=>
-          <div className="feature" key={t}><I size={21}/><div><b>{t}</b><small>{d}</small></div></div>
-        )}
-      </section>
-
-      <section id="about" className="section about">
-        <div className="about-photo reveal">
-          <img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=85" alt="Modern accommodation interior"/>
-          <div className="photo-badge"><b>{site.shortName}</b><small>Comfort • Security • Community</small></div>
-        </div>
-        <div className="about-copy">
-          <div className="eyebrow dark"><span/> ABOUT {site.shortName.toUpperCase()}</div>
-          <h2>Designed around the way <em>you live.</em></h2>
-          <p>{site.name} is focused on providing comfortable, secure and convenient accommodation for boys, students and working professionals in Islamabad.</p>
-          <div className="checks">{["Boys hostels & shared rooms","Private room options","Flats for independent living","Study-friendly environment","Comfortable common spaces","Secure accommodation"].map(t=><span key={t}><Check size={16}/>{t}</span>)}</div>
-          <a className="text-link" href="#hostels">Discover our accommodation <ArrowRight size={17}/></a>
-        </div>
-      </section>
-
-      <section id="hostels" className="section dark-section">
-        <div className="section-head light">
-          <div><div className="eyebrow"><span/> ACCOMMODATION</div><h2>Boys <em>Hostels</em></h2></div>
-          <p>Comfortable accommodation for students and professionals, with room types designed for different lifestyles.</p>
-        </div>
-        <div className="cards">{rooms.map(r=><AccommodationCard item={r} key={r.id}/>)}</div>
-      </section>
-
-      <section id="flats" className="section flats-section">
-        <div className="section-head">
-          <div><div className="eyebrow dark"><span/> INDEPENDENT LIVING</div><h2>Flats & <em>Apartments</em></h2></div>
-          <p>More privacy. More space. Flexible living for residents who want an independent setup.</p>
-        </div>
-        <div className="cards">{flats.map(r=><AccommodationCard item={r} light key={r.id}/>)}</div>
-      </section>
-
-      <section className="choose-section">
-        <div className="section-head light centered"><div><div className="eyebrow"><span/> FIND YOUR FIT</div><h2>Choose Your Way of <em>Living</em></h2></div></div>
-        <div className="choice-grid">
-          <Choice image={rooms[1]!.image} icon={Users} title="Hostel Living" items={["Students","Shared living","Social environment","University life"]} href="#hostels"/>
-          <Choice image={flats[1]!.image} icon={Building2} title="Flat Living" items={["Privacy","Independent living","Professionals","More space"]} href="#flats"/>
-        </div>
-      </section>
-
-      <section id="facilities" className="section facilities">
-        <div className="section-head centered"><div><div className="eyebrow dark"><span/> EVERYDAY COMFORT</div><h2>Everything You Need For <em>Living Well</em></h2></div><p>Practical facilities to make your everyday routine simpler and more comfortable.</p></div>
-        <div className="facility-grid">{facilities.map(([I,t,d])=><motion.div whileHover={{y:-6}} className="facility-card" key={t}><div className="icon-box"><I/></div><h3>{t}</h3><p>{d}</p></motion.div>)}</div>
-      </section>
-
-      <section className="why">
-        <div className="why-image"><img src="https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1800&q=85" alt="Elegant room"/></div>
-        <div className="why-copy"><div className="eyebrow"><span/> WHY {site.shortName.toUpperCase()}</div><h2>Simple things. <em>Done well.</em></h2>
-          <div className="why-list">{[["Safe Living","A security-focused environment designed for residents."],["Comfortable Rooms","Practical and comfortable accommodation."],["Student Friendly","Suitable for university students and young professionals."],["Convenient Location","Easy access to important areas of Islamabad."],["Flexible Accommodation","Hostel rooms and flats for different lifestyles."],["Reliable Facilities","Essential services designed for convenient living."]].map(([t,d],i)=><div key={t}><span>0{i+1}</span><b>{t}</b><p>{d}</p></div>)}</div>
-        </div>
-      </section>
-
-      <section id="gallery" className="section gallery-section">
-        <div className="section-head"><div><div className="eyebrow dark"><span/> VISUAL TOUR</div><h2>Spaces Worth <em>Coming Home To</em></h2></div><p>These photos are examples of the style. Photos of the property will be added soon.</p></div>
-        <div className="gallery">
-          {[
-            "https://images.unsplash.com/photo-1600607688969-a5bfcd646154?auto=format&fit=crop&w=1100&q=85",
-            "https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=900&q=85",
-            "https://images.unsplash.com/photo-1600210491892-03d54c0aaf87?auto=format&fit=crop&w=900&q=85",
-            "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1100&q=85",
-            "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=85",
-            "https://images.unsplash.com/photo-1554995207-c18c203602cb?auto=format&fit=crop&w=900&q=85"
-          ].map((src,i)=><button className={"gallery-item gi"+i} key={src} onClick={()=>setLightbox(src)}><img src={src} alt={`Example interior ${i+1}`}/><span>View <ArrowUpRight size={16}/></span></button>)}
-        </div>
-      </section>
-
-      <section id="booking" className="section booking">
-        <div className="booking-intro"><div className="eyebrow dark"><span/> INQUIRY</div><h2>Let's find the <em>right stay.</em></h2><p>Tell us what you need. Our team will review your inquiry and contact you to confirm availability.</p>
-          <div className="booking-points"><span><Check/> No payment is taken on this page</span><span><Clock3/> A booking is confirmed only after we contact you</span></div>
-        </div>
-        <form onSubmit={submit} className="booking-form">
-          {submitError && <p role="alert" className="form-error">{submitError}</p>}
-          {sent && <div className="success"><Check/> Your inquiry has been received. Our team will contact you; this is not a confirmed booking.</div>}
-          <div className="form-row"><label>Full Name<input required value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Your name"/></label><label>Phone Number<input required value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} placeholder="+92..."/></label></div>
-          <div className="form-row"><label>Email<input type="email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})} placeholder="you@example.com"/></label><label>Accommodation Type<select value={form.type} onChange={e=>setForm({...form,type:e.target.value})}><option>Hostel</option><option>Flat</option></select></label></div>
-          <div className="form-row"><label>Room / Flat Type<input value={form.room} onChange={e=>setForm({...form,room:e.target.value})} placeholder="e.g. Single Room"/></label><label>Preferred Move-in Date<input type="date" value={form.date} onChange={e=>setForm({...form,date:e.target.value})}/></label></div>
-          <div className="form-row"><label>Expected Duration<input value={form.duration} onChange={e=>setForm({...form,duration:e.target.value})} placeholder="e.g. 6 months"/></label><label>Number of Persons<input type="number" min="1" value={form.persons} onChange={e=>setForm({...form,persons:e.target.value})} placeholder="1"/></label></div>
-          <label>Message<textarea rows={4} value={form.message} onChange={e=>setForm({...form,message:e.target.value})} placeholder="Tell us anything important about your accommodation needs..."/></label>
-          <button disabled={submitting} className="btn gold wide">{submitting?"Sending…":"Check Availability"} <ArrowRight size={18}/></button>
-        </form>
-      </section>
-
-      <section id="location" className="location">
-        <iframe
-  title="Map showing the hostel location"
-  src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2218.349439540703!2d73.15527750914691!3d33.6561835384319!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x38dfebc61a5368b9%3A0x781b6e7f9729d6bb!2sCheema%20boys%20hostel!5e1!3m2!1sen!2s!4v1790877646636!5m2!1sen!2s"
-  width="100%"
-  height="450"
-  style={{ border: 0 }}
-  allowFullScreen
-  loading="lazy"
-  referrerPolicy="strict-origin-when-cross-origin"
-/>
-        <div className="location-copy"><div className="eyebrow dark"><span/> LOCATION</div><h2>Find us in <em>Islamabad.</em></h2><p>Use the map to see where we are, or send an inquiry and we will share directions.</p>
-          {site.address&&<div className="address"><MapPin/><div><small>ADDRESS</small><b>{site.address}</b></div></div>}
-          {site.mapsUrl&&<a className="btn dark-btn" href={site.mapsUrl} rel="noopener">Get Directions <ArrowUpRight size={17}/></a>}
-        </div>
-      </section>
+function Page({ site }: { site: SiteData }) {
+  const { t, lang, setLang } = useLang(), [wanted, setWanted] = useState('');
+  const items = (kind: Item['kind']) => site.items.filter((x) => x.kind === kind), facilities = items('facility'), rules = items('rule'), faq = items('faq');
+  const phone = site['contact.phone'], whatsapp = site['contact.whatsapp'], email = site['contact.email'], hero = site.photos.find((p) => p.hero), gallery = site.photos.filter((p) => !p.hero);
+  const call = phone && `tel:${phone.replace(/[^\d+]/g, '')}`, chat = whatsapp && `https://wa.me/${whatsapp}`;
+  const links = ([['rooms', 'Hostel rooms', site.types.some((x) => x.kind === 'Hostel')], ['flats', 'Flats', site.types.some((x) => x.kind === 'Flat')], ['facilities', 'Facilities', facilities.length], ['photos', 'Photos', gallery.length], ['rules', 'House rules', rules.length], ['questions', 'Questions', faq.length], ['location', 'Location', true]] as const).filter(([, , on]) => on);
+  const contacts = <>{call && <a href={call} dir="ltr">{phone}</a>}{chat && <a href={chat} target="_blank" rel="noreferrer">WhatsApp</a>}</>;
+  return <>
+    <a className="skip" href="#content">{t('Skip to content')}</a>
+    <div className="top"><header><a className="name" href="#content">{site['brand.short_name']}</a>
+      <nav aria-label={t('On this page')}>{links.map(([to, name]) => <a key={to} href={`#${to}`}>{t(name)}</a>)}</nav>
+      <div className="tools"><button type="button" className="lang" lang={lang === 'ur' ? 'en' : 'ur'} onClick={() => setLang(lang === 'ur' ? 'en' : 'ur')}>{lang === 'ur' ? 'English' : 'اردو'}</button><a href="/portal">{t('Resident sign in')}</a></div></header>
+    <div className={`hero${hero ? ' has-photo' : ''}`}><div className="intro"><h1 dir="auto">{site['site.headline'] ?? t('Hostel rooms and flats in Islamabad')}</h1>
+      <p>{t('{name}, for students and working professionals.', { name: site['brand.name']! })}</p>
+      <div className="act"><a className="button gold" href="#visit">{t('Book a visit')}</a>{contacts}</div></div>
+      {hero && <Picture photo={hero} sizes="(max-width: 900px) 100vw, 560px" early />}{site.free && <FreeToday free={site.free} />}</div></div>
+    <main id="content" tabIndex={-1}>
+      {site['site.about'] && <section className="band about"><h2>{t('About the hostel')}</h2><p dir="auto">{site['site.about']}</p></section>}
+      <Rooms types={site.types} photos={site.photos} choose={setWanted} />
+      {facilities.length > 0 && <section id="facilities" className="band"><h2>{t('Facilities')}</h2><ul className="facts">{facilities.map((x) => <li key={x.id} dir="auto"><b>{t(x.title)}</b>{x.body && <span>{t(x.body)}</span>}</li>)}</ul></section>}
+      {gallery.length > 0 && <Gallery photos={gallery} />}
+      {rules.length > 0 && <section id="rules" className="band"><h2>{t('House rules')}</h2><ol className="rules">{rules.map((x) => <li key={x.id} dir="auto"><b>{x.title}</b>{x.body && <p>{x.body}</p>}</li>)}</ol></section>}
+      {faq.length > 0 && <section id="questions" className="band"><h2>{t('Questions people ask')}</h2><div>{faq.map((x) => <details key={x.id} dir="auto"><summary>{x.title}</summary><p>{x.body}</p></details>)}</div></section>}
+      <Place site={site} />
+      <section id="visit" className="visit"><div><h2>{t('Book a visit')}</h2><p>{t('See the room before you decide. Choose a day and we will call you to agree on a time.')}</p><p className="direct">{contacts}</p></div><Visit types={site.types} wanted={wanted} setWanted={setWanted} /></section>
     </main>
-
-    <footer id="contact">
-      <div className="footer-main">
-        <div className="footer-brand"><h3>{site.name}</h3><small>Comfort • Security • Community</small></div>
-        <div><h4>Explore</h4><a href="#home">Home</a><a href="#about">About</a><a href="#hostels">Hostels</a><a href="#flats">Flats</a></div>
-        <div><h4>Services</h4><a href="#facilities">Facilities</a><a href="#gallery">Gallery</a><a href="#booking">Booking</a><a href="#location">Location</a></div>
-        <div><h4>Contact</h4>{site.phone&&<a href={`tel:${site.phone.replace(/[^\d+]/g,"")}`}><Phone/> {site.phone}</a>}{site.whatsapp&&<a href={`https://wa.me/${site.whatsapp}`}><MessageCircle/> WhatsApp</a>}{site.email&&<a href={`mailto:${site.email}`}><Mail/> {site.email}</a>}<a href="#booking"><MessageCircle/> Send an inquiry</a><a href="#location"><MapPin/> Islamabad</a></div>
-      </div>
-      <div className="footer-bottom"><span>© 2026 {site.name}. All rights reserved.</span><span>Premium accommodation in Islamabad</span></div>
-    </footer>
-
-    {site.whatsapp&&<a className="whatsapp" href={`https://wa.me/${site.whatsapp}?text=${encodeURIComponent(`Hello ${site.name}, I would like to ask about accommodation.`)}`} aria-label="WhatsApp"><MessageCircle/></a>}
-    <a className="top" href="#home" aria-label="Back to top"><ArrowUpRight/></a>
-
-    <AnimatePresence>{lightbox&&<motion.div className="lightbox" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={()=>setLightbox(null)}><button onClick={()=>setLightbox(null)}><X/></button><img src={lightbox} onClick={e=>e.stopPropagation()} alt="Gallery enlarged"/></motion.div>}</AnimatePresence>
-  </div>
+    <footer><div><p className="name">{site['brand.name']}</p>{site['contact.address'] && <p dir="auto">{site['contact.address']}</p>}<p className="direct">{contacts}{email && <a href={`mailto:${email}`}>{email}</a>}</p></div>
+      <p className="direct"><a href="/portal">{t('Resident sign in')}</a><a href="/admin">{t('Staff sign in')}</a></p></footer>
+  </>;
 }
-
-function AccommodationCard({item,light=false}:{item:Item;light?:boolean}){
-  return <motion.article className={"accom-card "+(light?"light-card":"")} whileHover={{y:-8}}>
-    <div className="card-image"><img src={item.image} alt={item.name}/><span className="tag">{item.type}</span></div>
-    <div className="card-body"><div><small className="gold-label">{item.type.toUpperCase()}</small><h3>{item.name}</h3></div><p>{item.desc}</p><div className="card-features">{item.features.slice(0,4).map(x=><span key={x}><Check size={13}/>{x}</span>)}</div><div className="card-foot"><b>Contact for Pricing</b><a href="#booking">Book Now <ArrowRight size={15}/></a></div></div>
-  </motion.article>
-}
-function Choice({image,icon:Icon,title,items,href}:{image:string;icon:LucideIcon;title:string;items:string[];href:string}){
-  return <motion.a whileHover={{y:-7}} className="choice" href={href}><img src={image} alt={title}/><div className="choice-overlay"/><div className="choice-content"><Icon/><h3>{title}</h3><div>{items.map(x=><span key={x}>{x}</span>)}</div><b>Explore <ArrowRight size={15}/></b></div></motion.a>
-}
-
+export function PublicSite({ site }: { site: SiteData }) { return <LangContext.Provider value={useLangState(URDU)}><Page site={site} /></LangContext.Provider>; }

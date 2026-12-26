@@ -2,7 +2,7 @@
 
 Public website and private hostel dashboard. Records are kept in one SQLite file on your computer or server. No separate database is needed.
 
-**Status:** stages 1 (foundation), 2 (fees), 3 (expenses, budgets, accounts and reports) and 4 (beds, daily work and the resident portal) of 6 are built. The new public design and the assistant come next.
+**Status:** stages 1 (foundation), 2 (fees), 3 (expenses, budgets, accounts and reports), 4 (beds, daily work and the resident portal) and 5 (the public website) of 6 are built. The assistant comes next.
 
 ## Start on Windows
 
@@ -36,7 +36,7 @@ The server checks every request. Hiding a button is only a convenience.
 
 | Area | Owner | Manager | Accountant | Warden | Resident |
 |---|---|---|---|---|---|
-| Users, settings, audit log, backups | Full | No | No | No | No |
+| Website, users, settings, audit log, backups | Full | No | No | No | No |
 | Rooms, beds, residents, bookings | Full | Full | View | View | Own, view |
 | Documents and full CNIC | Full | Full | No | No | No |
 | Fee plans, invoices, payments, deposits | Full | Full | Full | No | Own, view |
@@ -113,6 +113,23 @@ Reports show **billed** figures (invoices and bills of the month, paid or not) a
 
 The portal is in English and Urdu. The Urdu was written by a machine, so ask someone who reads Urdu well to check it first.
 
+## The public website
+
+The website shows only what the owner has put on it. A section with nothing to show stays off the page.
+
+1. **Settings, once:** phone, WhatsApp, email and address.
+2. **Website page:** write the headline and a few sentences about the hostel. Check each room type and facility. They are drafts from the old website and stay hidden until you confirm that they are true.
+3. **Prices:** a price appears only when you tick "Show the price on the website". Otherwise visitors are told to ask.
+4. **Free places:** counted from the bookings. In Rooms and flats, choose which type each room counts as. You can turn this off.
+5. **Photos:** add your own. The server makes small copies for phones and removes hidden data such as the location. Choose one as the main photo.
+6. **Visit requests** arrive under Inquiries with the day the visitor chose.
+
+The map is loaded from Google only when a visitor asks for it. Nothing else on the page comes from another site. The page has an Urdu version. What you write yourself is shown as you wrote it.
+
+## Finding things, and the dark theme
+
+Press Ctrl+K on any dashboard page to find a resident, room, receipt or invoice. The theme is on the My account page: light, dark, or the same as the device.
+
 ## Try it without touching real records
 
 Payments cannot be deleted, so practise in a separate folder. In a new PowerShell window:
@@ -175,10 +192,8 @@ TRUST_PROXY=127.0.0.1
 ## Where things are
 
 - `shared/` holds the name and the permission table, used by both sides.
-- `server/modules/` has one file for each area: sign-in, users, rooms, residents, bookings, inquiries, documents, resident portal, settings, audit log, backups. `operations/` has complaints, the register, the mess and notices. `billing/` has fee plans, invoices, payments, approvals and dues. `money/` has expenses, salaries, budgets, accounts, month close and reports.
+- `server/modules/` has one file for each area: sign-in, users, rooms, residents, bookings, inquiries, documents, resident portal, website, quick search, settings, audit log, backups. `operations/` has complaints, the register, the mess and notices. `billing/` has fee plans, invoices, payments, approvals and dues. `money/` has expenses, salaries, budgets, accounts, month close and reports.
 - `server/lib/files.ts` checks, redraws and encrypts bill photos. It uses the `sharp` package, because redrawing a photo is the safe way to remove hidden data such as its location.
 - `server/db/migrations/` has numbered database changes. Never edit one that has been applied. Add a new one.
 - `server/cli/` has the setup, backup and restore commands.
-- `src/public/` is the website and `src/admin/` is the dashboard. `src/portal/` is the resident portal, with its Urdu text in `urdu.ts`.
-
-The room photos on the public site are still stock examples, and its statements about facilities have not been confirmed by the owner. Both are due in stage 5.
+- `src/public/` is the website and starts from `index.html`. `src/admin/` is the dashboard and `src/portal/` is the resident portal; both start from `app.html`. The website and the portal each keep their Urdu text in `urdu.ts`.

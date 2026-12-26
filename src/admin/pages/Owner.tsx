@@ -100,7 +100,7 @@ function Changes({ row }: { row: Row }) {
   const before = row.before ?? {}, after = row.after ?? {};
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((k) => k !== 'id' && (!row.before || !row.after || before[k] !== after[k]));
   if (!keys.length) return <>None</>;
-  const show = (k: string, v: any) => (v === null || v === undefined || v === '' ? 'empty' : typeof v === 'number' && (['rent', 'amount', 'paid', 'total', 'deposit', 'credit', 'due', 'dues', 'deductions', 'refund', 'still_due', 'opening', 'expected', 'counted', 'difference', 'salary', 'spending', 'billedNet', 'receivedNet', 'accountsChange'].includes(k) || (k === 'value' && PAISA.includes(row.entity_id))) ? `PKR ${v / 100}` : String(v));
+  const show = (k: string, v: any) => (v === null || v === undefined || v === '' ? 'empty' : typeof v === 'number' && (['rent', 'amount', 'paid', 'total', 'deposit', 'credit', 'due', 'dues', 'deductions', 'refund', 'still_due', 'opening', 'expected', 'counted', 'difference', 'salary', 'price', 'spending', 'billedNet', 'receivedNet', 'accountsChange'].includes(k) || (k === 'value' && PAISA.includes(row.entity_id))) ? `PKR ${v / 100}` : String(v));
   return <ul className="changes">{keys.map((k) => <li key={k}>{k.replaceAll('_', ' ')}: {row.before && row.after ? <>{show(k, before[k])} <span aria-label="changed to">→</span> {show(k, after[k])}</> : show(k, (row.after ? after : before)[k])}</li>)}</ul>;
 }
 export function Activity() {
@@ -111,7 +111,7 @@ export function Activity() {
   ], []);
   return <><PageHead title="Audit log" /><p className="page-note">Every change and sign-in. Nobody can edit or delete these entries.</p>
     <DataTable<Row> endpoint="/audit" name="Audit log" columns={columns} searchLabel="Search the audit log" empty="Nothing recorded yet."
-      filters={[{ name: 'entity', label: 'About', options: ['unit', 'resident', 'booking', 'plan item', 'invoice', 'payment', 'deposit', 'check out', 'expense', 'expense payment', 'recurring bill', 'budget', 'staff', 'salary payment', 'staff advance', 'complaint', 'attendance', 'leave', 'menu', 'notice', 'payment proof', 'document photo', 'identity number', 'transfer', 'cash count', 'month close', 'inquiry', 'user', 'setting', 'backup'].map((e) => [e === 'check out' ? 'check_out' : e, e[0]!.toUpperCase() + e.slice(1)] as const) }]} /></>;
+      filters={[{ name: 'entity', label: 'About', options: ['unit', 'resident', 'booking', 'plan item', 'invoice', 'payment', 'deposit', 'check out', 'expense', 'expense payment', 'recurring bill', 'budget', 'staff', 'salary payment', 'staff advance', 'complaint', 'attendance', 'leave', 'menu', 'notice', 'payment proof', 'document photo', 'identity number', 'transfer', 'cash count', 'month close', 'inquiry', 'website', 'website photo', 'user', 'setting', 'backup'].map((e) => [e === 'check out' ? 'check_out' : e, e[0]!.toUpperCase() + e.slice(1)] as const) }]} /></>;
 }
 
 export function Backups() {

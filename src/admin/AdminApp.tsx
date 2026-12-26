@@ -5,6 +5,7 @@ import { api, getSession, type SessionInfo } from '../shared/api.ts';
 import { useSite } from '../shared/site.ts';
 import { SessionContext, useIdle } from './session.ts';
 import { Frame, SignIn } from './SignIn.tsx';
+import { SearchBox } from './Search.tsx';
 import { Problem, ROLE_NAMES } from './ui.tsx';
 import { Account } from './pages/Account.tsx';
 import { Activity, Backups, People, Settings } from './pages/Owner.tsx';
@@ -17,6 +18,7 @@ import { CheckOut } from './pages/Profile.tsx';
 import { Proofs } from './pages/Proofs.tsx';
 import { Print } from './pages/Print.tsx';
 import { Bookings, Inquiries, Residents, Rooms } from './pages/Records.tsx';
+import { Website } from './pages/Website.tsx';
 import { ResidentPage, Settle } from './pages/Resident.tsx';
 
 const PAGES: { path: string; name: string; needs: Permission; page: () => React.JSX.Element; hidden?: true; group?: string }[] = [
@@ -40,6 +42,7 @@ const PAGES: { path: string; name: string; needs: Permission; page: () => React.
   { path: '/accounts', name: 'Cash and accounts', needs: 'accounts.read', page: Accounts, group: 'Money' },
   { path: '/staff', name: 'Staff', needs: 'salaries.read', page: Staff, group: 'Money' },
   { path: '/reports', name: 'Reports', needs: 'budgets.read', page: Reports, group: 'Money' },
+  { path: '/website', name: 'Website', needs: 'settings.manage', page: Website, group: 'Owner' },
   { path: '/users', name: 'Users', needs: 'users.manage', page: People, group: 'Owner' },
   { path: '/activity', name: 'Audit log', needs: 'audit.read', page: Activity, group: 'Owner' },
   { path: '/backups', name: 'Backups', needs: 'backups.manage', page: Backups, group: 'Owner' },
@@ -58,7 +61,7 @@ const PAGES: { path: string; name: string; needs: Permission; page: () => React.
 ];
 
 export function AdminApp() {
-  const [menu, setMenu] = useState(false), [session, setSession] = useState<SessionInfo | null>(null), [error, setError] = useState(''), [message, setMessage] = useState('');
+  const [menu, setMenu] = useState(false), [session, setSession] = useState<SessionInfo | null>(null), [error, setError] = useState(''), [message, setMessage] = useState(''), [finding, setFinding] = useState(false);
   const site = useSite(), { pathname } = useLocation(), navigate = useNavigate(), main = useRef<HTMLElement>(null);
   const refresh = useCallback(async () => {
     try { setSession(await getSession()); setError(''); setMessage(''); } catch (e) { setError((e as Error).message); }
@@ -78,6 +81,14 @@ export function AdminApp() {
   }, [refresh]);
   const full = session?.stage === 'full';
   useEffect(() => setMenu(false), [pathname]);
+  const staff = full && session.user!.role !== 'resident' && !pathname.startsWith('/print/');
+  useEffect(() => {
+    if (!staff) { setFinding(false); return; }
+    // Not over an open form, which may hold unsaved work.
+    const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!document.querySelector('dialog[open]')) setFinding(true); } };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [staff]);
   useIdle(full ? session.idleMinutes : undefined, idleOut);
 
   const pages = full ? PAGES.filter((p) => session.permissions.includes(p.needs)) : [];
@@ -101,6 +112,7 @@ export function AdminApp() {
     <div className="shell">
       <aside className={menu ? 'open' : undefined}>
         <p className="brand">{site.shortName}</p>
+        <button type="button" className="find-button" onClick={() => setFinding(true)}>Search <kbd>Ctrl K</kbd></button>
         <button type="button" className="menu-button" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu(!menu)}>Menu</button>
         <nav id="menu" aria-label="Dashboard">{groups.map((g) => (g ? <div key={g} className="nav-group" role="group" aria-label={g}><p aria-hidden="true">{g}</p>{shown.filter((p) => p.group === g).map(link)}</div> : shown.filter((p) => !p.group).map(link)))}</nav>
         <div className="aside-foot"><NavLink to="/account">{session.user!.displayName || session.user!.username}<small>{ROLE_NAMES[session.user!.role]}</small></NavLink>
@@ -112,5 +124,6 @@ export function AdminApp() {
         <Route path="*" element={<><h1>Page not found</h1><p>This page does not exist, or your role cannot open it.</p></>} />
       </Routes></main>
     </div>
+    {finding && <SearchBox onClose={() => setFinding(false)} />}
   </SessionContext.Provider>;
 }

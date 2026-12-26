@@ -16,8 +16,8 @@ export async function openBrowser() {
   const h = await harness(), problems: string[] = [];
   await addUser(h.db, 'demo.owner', 'owner');
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' }), page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  // The public photos are on another site until stage 5, so the test does not depend on the internet.
-  await page.route(/unsplash|google\.com/, (r) => r.abort());
+  // The map is the only thing from another site, so the tests do not depend on the internet.
+  await page.route(/google\.com/, (r) => r.abort());
   page.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED|40[01] /.test(m.text())) problems.push(`${m.text().slice(0, 200)} ${m.location().url}`); });
   page.on('pageerror', (e) => problems.push(e.message));
   const dialog = page.getByRole('dialog');
@@ -43,7 +43,8 @@ export async function openBrowser() {
       await page.screenshot({ path: resolve(shots, `${name}-mobile.png`), fullPage: true });
       await page.setViewportSize({ width: 1440, height: 900 });
     },
-    async save(name = 'Save') { await dialog.getByRole('button', { name, exact: true }).click(); await dialog.waitFor({ state: 'detached' }); },
+    async save(name = 'Save') { await dialog.getByRole('button', { name, exact: true }).click(); await dialog.waitFor({ state: 'detached', timeout: 15_000 }).catch(async (e) => { throw new Error(`${(await dialog.innerText()).slice(0, 600)}
+${e.message}`); }); },
     async close() { await browser.close(); await h.close(); },
   };
 }

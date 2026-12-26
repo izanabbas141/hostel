@@ -35,6 +35,8 @@ import { registerRoutes } from './modules/operations/register.ts';
 import { portalRoutes } from './modules/portal.ts';
 import { profileRoutes } from './modules/profiles.ts';
 import { proofRoutes } from './modules/billing/proofs.ts';
+import { searchRoutes } from './modules/search.ts';
+import { publicSite, websiteRoutes } from './modules/website.ts';
 import { uploadRoutes } from './modules/uploads.ts';
 import { residentRoutes } from './modules/residents.ts';
 import { settingsRoutes } from './modules/settings.ts';
@@ -56,10 +58,17 @@ declare module 'fastify' {
 
 const CSP = [
   "default-src 'self'", "script-src 'self'", "style-src 'self'", "font-src 'self'", "connect-src 'self'",
-  // Stage 5 moves the public photos onto this server and removes this address.
-  "img-src 'self' data: https://images.unsplash.com",
+  "img-src 'self' data:",
   'frame-src https://www.google.com', "frame-ancestors 'none'", "base-uri 'none'", "form-action 'self'", "object-src 'none'",
 ];
+
+/** Puts the website's content into the page, so it is on screen without waiting for another request. */
+function fillPage(html: string, site: ReturnType<typeof publicSite>) {
+  // The large first photo is asked for with the page, not after the script has run.
+  const p = site.photos.find((x) => (x as { hero?: number }).hero) as { id: number; widths: number[] } | undefined;
+  const early = p ? `<link rel="preload" as="image" type="image/avif" fetchpriority="high" imagesizes="(max-width: 900px) 100vw, 560px" imagesrcset="${p.widths.map((w) => `/api/photos/${p.id}/${w}.avif ${w}w`).join(', ')}">` : '';
+  return html.replace('</head>', () => `${early}</head>`).replace('%SITE%', () => JSON.stringify(site).replaceAll('<', '\\u003c'));
+}
 
 export async function buildApp(ctx: AppContext) {
   const { db, config } = ctx;
@@ -140,11 +149,12 @@ export async function buildApp(ctx: AppContext) {
   });
 
   for (const register of [authRoutes, dashboardRoutes, unitRoutes, residentRoutes, bookingRoutes, planRoutes, invoiceRoutes, paymentRoutes,
-    approvalRoutes, dueRoutes, expenseRoutes, salaryRoutes, accountRoutes, budgetRoutes, reportRoutes, inquiryRoutes, profileRoutes, uploadRoutes, complaintRoutes, registerRoutes, messRoutes, noticeRoutes, proofRoutes, portalRoutes,
+    approvalRoutes, dueRoutes, expenseRoutes, salaryRoutes, accountRoutes, budgetRoutes, reportRoutes, inquiryRoutes, profileRoutes, uploadRoutes, complaintRoutes, registerRoutes, messRoutes, noticeRoutes, proofRoutes, portalRoutes, websiteRoutes, searchRoutes,
     userRoutes, settingsRoutes, auditRoutes, backupRoutes]) register(app, ctx);
 
   // The built website. Hashed files are cached for a year; the page itself is always checked.
-  const index = resolve(config.distDir, 'index.html');
+  // The website and the signed-in pages are separate, so visitors never download the dashboard.
+  const index = resolve(config.distDir, 'index.html'), signedIn = resolve(config.distDir, 'app.html');
   if (existsSync(config.distDir))
     await app.register(staticFiles, {
       root: config.distDir, wildcard: true, index: false,
@@ -153,12 +163,13 @@ export async function buildApp(ctx: AppContext) {
   app.setNotFoundHandler((req, reply) => {
     const path = req.url.split('?')[0]!;
     if (path.startsWith('/api/') || path === '/api') return reply.code(404).send({ error: 'Not found', code: 'not_found' });
-    if (!['GET', 'HEAD'].includes(req.method) || (extname(path) && path !== '/index.html')) return reply.code(404).type('text/plain').send('Not found');
-    return page(reply);
+    if (!['GET', 'HEAD'].includes(req.method) || (extname(path) && !['/index.html', '/app.html'].includes(path))) return reply.code(404).type('text/plain').send('Not found');
+    return page(reply, /^\/(admin|portal)(\/|$)/.test(path) || path === '/app.html');
   });
-  const page = (reply: FastifyReply) => {
+  const page = (reply: FastifyReply, app = false) => {
     if (!existsSync(index)) return reply.code(404).type('text/plain').send('Run npm run build first, or use npm run dev.');
-    return reply.header('Cache-Control', 'no-cache').type('text/html; charset=utf-8').send(fillBrand(readFileSync(index, 'utf8'), getBrand(db)));
+    const html = fillBrand(readFileSync(app ? signedIn : index, 'utf8'), getBrand(db));
+    return reply.header('Cache-Control', 'no-cache').type('text/html; charset=utf-8').send(app ? html : fillPage(html, publicSite(db)));
   };
   for (const url of ['/', '/index.html']) app.get(url, (_req, reply) => page(reply));
   return app;

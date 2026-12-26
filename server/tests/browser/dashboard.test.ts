@@ -330,10 +330,11 @@ test('a website inquiry reaches the dashboard', { timeout: 120_000 }, async () =
   assert.equal(await page.title(), 'VIP Cheema Brand Boys Hostels and Flats, Islamabad');
   const text = await page.locator('body').innerText();
   assert.doesNotMatch(text, /XXX|example\.com|Placeholder|Replace these|★/, 'no placeholder content');
-  await page.getByLabel('Full Name').fill('Demo Visitor');
-  await page.getByLabel('Phone Number').fill('0300 0000000');
-  await page.getByRole('button', { name: /Check Availability/ }).click();
-  await page.getByText('Your inquiry has been received').waitFor();
+  await page.getByLabel('Your name').fill('Demo Visitor');
+  await page.getByLabel('Phone number').fill('0300 0000000');
+  await page.getByLabel('Day you would like to visit').fill(today());
+  await page.getByRole('button', { name: 'Send visit request' }).click();
+  await page.getByText('Thank you. We have your request.').waitFor();
   await fits('public home');
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.goto(h.base + '/admin');

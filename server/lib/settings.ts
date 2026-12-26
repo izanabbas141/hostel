@@ -12,6 +12,13 @@ export const SETTINGS = {
   'contact.email': { schema: z.email('Enter an email address.'), initial: null, isPublic: true },
   'contact.address': { schema: text(300), initial: null, isPublic: true },
   'contact.maps_url': { schema: z.url({ protocol: /^https$/, error: 'Enter a link that starts with https://' }), initial: null, isPublic: true },
+  /** The first words on the home page. */
+  'site.headline': { schema: text(90), initial: null, isPublic: true },
+  'site.about': { schema: text(1200), initial: null, isPublic: true },
+  'site.show_availability': { schema: z.boolean(), initial: true as boolean, isPublic: false },
+  /** The map that was already on the website. */
+  'site.map_embed': { schema: z.string().trim().regex(/^https:\/\/www\.google\.com\/maps\/embed\?[^"'<>\s]+$/, 'In Google Maps choose Share, then "Embed a map", and copy the address that starts with https://www.google.com/maps/embed'), isPublic: true,
+    initial: 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2218.349439540703!2d73.15527750914691!3d33.6561835384319!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x38dfebc61a5368b9%3A0x781b6e7f9729d6bb!2sCheema%20boys%20hostel!5e1!3m2!1sen!2s!4v1790877646636!5m2!1sen!2s' as string },
   'fees.due_day': { schema: z.number('Enter a day from 1 to 28.').int().min(1, 'Enter a day from 1 to 28.').max(28, 'Enter a day from 1 to 28.'), initial: null, isPublic: false },
   'fees.grace_days': { schema: z.number('Enter a number of days.').int().min(0).max(60, 'Enter 60 days or less.'), initial: null, isPublic: false },
   /** Stored in paisa. */

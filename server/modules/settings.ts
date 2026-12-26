@@ -2,11 +2,10 @@ import { z } from 'zod';
 import type { Module } from '../app.ts';
 import { actorOf, audit } from '../lib/audit.ts';
 import { AppError } from '../lib/errors.ts';
-import { getSetting, publicSettings, SETTING_KEYS, SETTINGS, type SettingKey } from '../lib/settings.ts';
+import { getSetting, SETTING_KEYS, SETTINGS, type SettingKey } from '../lib/settings.ts';
 import { parse } from '../lib/input.ts';
 
 export const settingsRoutes: Module = (app, { db }) => {
-  app.get('/api/site', { config: { access: 'public' } }, () => publicSettings(db));
   app.get('/api/print-settings', { config: { access: 'full' } }, () => ({ thermal_mm: getSetting(db, 'print.thermal_mm') }));
   app.get('/api/settings', { config: { access: 'settings.manage' } }, () => Object.fromEntries(SETTING_KEYS.map((k) => [k, getSetting(db, k)])));
 

@@ -13,18 +13,24 @@ export const filesDir = (dataDir: string) => resolve(dataDir, 'files');
 const path = (dir: string, name: string) => /^[0-9a-f]{64}$/.test(name) ? resolve(dir, name) : fail('Not found', 404, 'not_found');
 
 /** Decodes the picture and draws it again, which drops hidden data such as the location it was taken at. */
-export async function saveImage(config: Config, bytes: Buffer) {
-  let clean: Buffer;
+export async function usable(bytes: Buffer, quality = 90) {
   try {
     const image = sharp(bytes, { limitInputPixels: 50_000_000, failOn: 'error' });
     if (!['jpeg', 'png', 'webp'].includes((await image.metadata()).format ?? '')) throw new Error('type');
-    clean = await image.rotate().resize(1800, 1800, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 75 }).toBuffer();
+    return await image.rotate().resize(1800, 1800, { fit: 'inside', withoutEnlargement: true }).webp({ quality }).toBuffer();
   } catch { return fail('This is not a photo that can be read. Use a JPEG, PNG or WebP picture.'); }
+}
+export async function saveImage(config: Config, bytes: Buffer) {
+  const clean = await usable(bytes, 75);
+  return { name: storeFile(config, clean), bytes: clean.length };
+}
+/** Encrypts one file into the data folder under a random name. */
+export function storeFile(config: Config, clean: Buffer) {
   const dir = filesDir(config.dataDir), name = randomToken(), file = path(dir, name);
   mkdirSync(dir, { recursive: true });
   writeFileSync(file + '.part', seal(subkey(config.appKey, 'files'), clean));
   renameSync(file + '.part', file);
-  return { name, bytes: clean.length };
+  return name;
 }
 export function readImage(config: Config, name: string) {
   const file = path(filesDir(config.dataDir), name);

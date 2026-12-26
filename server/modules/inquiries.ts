@@ -2,13 +2,14 @@ import { z } from 'zod';
 import type { Module } from '../app.ts';
 import type { Row } from '../db/connection.ts';
 import { actorOf, audit } from '../lib/audit.ts';
+import { today } from '../lib/dates.ts';
 import { AppError, fail } from '../lib/errors.ts';
 import { day, idOf, list, listQuery, optionalText, parse, text } from '../lib/input.ts';
 import { limit } from '../lib/limits.ts';
 
 const STATUSES = ['New', 'Contacted', 'Visit', 'Booked', 'Closed'] as const;
 const inquiryBody = z.object({
-  name: text(120), phone: text(40), email: optionalText(200), type: optionalText(40), room: optionalText(120), date: optionalText(20),
+  name: text(120), phone: text(40), email: optionalText(200), type: optionalText(40), room: optionalText(120), date: optionalText(20), visit: z.union([z.literal(''), day], 'Choose a day.').default(''),
   duration: optionalText(120), persons: z.union([z.string(), z.number()]).default('').transform((v) => String(v).trim().slice(0, 10)), message: optionalText(),
 });
 
@@ -16,6 +17,7 @@ export const inquiryRoutes: Module = (app, { db }) => {
   app.post('/api/inquiries', { config: { access: 'public' } }, (req, reply) => {
     limit(db, `inquiry:${req.ip}`, 30);
     const b = parse(inquiryBody, req.body);
+    if (b.visit && b.visit < today()) throw new AppError('Choose today or a later day.', 400, 'invalid', { visit: 'Choose today or a later day.' });
     db.run('INSERT INTO inquiries(details,created) VALUES(?,?)', JSON.stringify(b), new Date().toISOString());
     return reply.code(201).send({ ok: true });
   });
