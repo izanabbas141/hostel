@@ -20,6 +20,20 @@ const MATRIX = {
   /** Reversals, discounts and cancellations: staff ask, the owner decides. */
   'approvals.request': ['owner', 'manager', 'accountant'],
   'approvals.decide': ['owner'],
+  /** Everyone on the staff may ask for an expense. A warden sees only their own requests. */
+  'expenses.request': ['owner', 'manager', 'accountant', 'warden'],
+  'expenses.read': ['owner', 'manager', 'accountant'],
+  'expenses.write': ['owner', 'manager', 'accountant'],
+  /** The owner approves any amount. A manager approves other people's bills up to the owner's limit. */
+  'expenses.approve': ['owner', 'manager'],
+  'salaries.read': ['owner', 'accountant'],
+  'salaries.pay': ['owner', 'accountant'],
+  'salaries.manage': ['owner'],
+  'budgets.read': ['owner', 'manager', 'accountant'],
+  'budgets.write': ['owner'],
+  'accounts.read': ['owner', 'manager', 'accountant'],
+  'accounts.write': ['owner', 'manager', 'accountant'],
+  'months.close': ['owner'],
   /** A resident's own invoices and receipts. */
   'own.read': ['resident'],
   'inquiries.read': ['owner', 'manager', 'warden'],

@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
 import { useSession } from '../AdminApp.tsx';
+import { SpendingBars } from './Money.tsx';
 import { money, PageHead, plural, Problem, showDate, showMonth, useLoad } from '../ui.tsx';
 
 interface Sum { billed: number; received: number; records: number; unpaid: number; overdue: number; overdueAmount: number }
 interface Unit { id: number; name: string; type: string; capacity: number; maintenance: number; occupied: number }
 interface Dashboard {
-  today: string; month: string; residents: { total: number; staying: number }; fees?: { thisMonth: Sum; allMonths: Sum }; notBilled?: number; drafts?: number; approvals?: number;
+  today: string; month: string; residents: { total: number; staying: number }; fees?: { thisMonth: Sum; allMonths: Sum }; notBilled?: number; drafts?: number; approvals?: number; expensesWaiting?: number; billsDue?: { n: number; amount: number; overdue: number }; spending?: { id: number; name: string; budget: number | null; spent: number; used: number | null; state: string }[];
   leavingSoon: { id: number; student_name: string; unit_name: string; end: string }[]; notEnded: number; units: Unit[];
   newInquiries?: number; backup?: { lastAt: string | null; offsite: string | null };
 }
@@ -14,6 +15,10 @@ function Attention({ d }: { d: Dashboard }) {
   const items: { text: string; to: string; action: string }[] = [];
   if (d.newInquiries) items.push({ text: `${plural(d.newInquiries, 'new inquiry', 'new inquiries')} waiting for a reply`, to: '/inquiries?status=New', action: 'Open inquiries' });
   if (d.approvals) items.push({ text: `${plural(d.approvals, 'request')} waiting for your approval`, to: '/approvals?status=Pending', action: 'Decide' });
+  if (d.expensesWaiting) items.push({ text: `${plural(d.expensesWaiting, 'expense')} waiting for your approval`, to: '/expenses?status=Waiting', action: 'Decide' });
+  if (d.billsDue?.n) items.push({ text: `${plural(d.billsDue.n, 'bill')} to pay within a week, ${money(d.billsDue.amount)}${d.billsDue.overdue ? `. ${d.billsDue.overdue} overdue` : ''}`, to: '/expenses?status=Unpaid&sort=due&dir=asc', action: 'See bills' });
+  const over = d.spending?.filter((c) => c.state === 'Over budget' || c.state === 'Nearly used') ?? [];
+  if (over.length) items.push({ text: `${over.map((c) => `${c.name} ${c.used}%`).join(', ')} of this month's budget used`, to: '/budgets', action: 'Open budgets' });
   if (d.fees?.allMonths.overdue) items.push({ text: `${plural(d.fees.allMonths.overdue, 'invoice')} overdue, ${money(d.fees.allMonths.overdueAmount)}`, to: '/dues', action: 'See who owes' });
   else if (d.fees?.allMonths.unpaid) items.push({ text: `${plural(d.fees.allMonths.unpaid, 'invoice')} not fully paid, ${money(d.fees.allMonths.billed - d.fees.allMonths.received)} due`, to: '/dues', action: 'See who owes' });
   if (d.notBilled) items.push({ text: `${plural(d.notBilled, 'resident')} without an invoice for ${showMonth(d.month)}`, to: '/invoices/new', action: 'Create invoices' });
@@ -36,6 +41,13 @@ function Collection({ fees, month }: { fees: { thisMonth: Sum; allMonths: Sum };
       <p className="note">{part}% of {money(billed)} invoiced, all months. {fees.thisMonth.records
         ? `${showMonth(month)}: ${money(fees.thisMonth.received)} of ${money(fees.thisMonth.billed)}.` : `No invoices for ${showMonth(month)} yet.`}</p>
     </> : <p>No invoices yet. <Link to="/invoices/new">Create the first ones</Link></p>}
+  </section>;
+}
+
+function Spending({ rows, month }: { rows: NonNullable<Dashboard['spending']>; month: string }) {
+  const total = rows.reduce((n, c) => n + c.spent, 0);
+  return <section className="panel"><h2>Where is the money going?</h2>
+    {rows.length ? <><p><strong>{money(total)}</strong> of approved bills in {showMonth(month)}.</p><SpendingBars rows={rows} month={month} /></> : <p>No approved bills or budgets for {showMonth(month)} yet. <Link to="/expenses/new">Add an expense</Link></p>}
   </section>;
 }
 
@@ -63,6 +75,6 @@ export function Home() {
     {error && <Problem retry={reload}>{error}</Problem>}
     {!data && !error && <p>Loading…</p>}
     {data && <><p className="page-note">{showDate(data.today)}. {plural(data.residents.staying, 'resident')} staying today.</p>
-      <Attention d={data} />{data.fees && <Collection fees={data.fees} month={data.month} />}<Occupancy d={data} /></>}
+      <Attention d={data} />{data.fees && <Collection fees={data.fees} month={data.month} />}{data.spending && <Spending rows={data.spending} month={data.month} />}<Occupancy d={data} /></>}
   </>;
 }

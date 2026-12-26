@@ -3,6 +3,8 @@ import type { Row } from '../db/connection.ts';
 import { can } from '../../shared/permissions.ts';
 import { addDays, today } from '../lib/dates.ts';
 import { countUnbilled, overdueBefore } from './billing/core.ts';
+import { budgetMonth } from './money/budgets.ts';
+import { billsDue, waitingFor } from './money/expenses.ts';
 import { OCCUPIED } from './units.ts';
 
 export const dashboardRoutes: Module = (app, { db, config }) => {
@@ -21,6 +23,9 @@ export const dashboardRoutes: Module = (app, { db, config }) => {
         drafts: db.one<{ n: number }>("SELECT count(*) n FROM invoices WHERE state='Draft'")!.n,
       } : {}),
       ...(can(role, 'approvals.decide') ? { approvals: db.one<{ n: number }>("SELECT count(*) n FROM approvals WHERE status='Pending'")!.n } : {}),
+      ...(can(role, 'budgets.read') ? { spending: budgetMonth(db, month).filter((c) => c.spent || c.budget).sort((a, b) => b.spent - a.spent) } : {}),
+      ...(can(role, 'expenses.read') ? { billsDue: billsDue(db) } : {}),
+      ...(can(role, 'expenses.approve') ? { expensesWaiting: waitingFor(db, req.user!) } : {}),
       leavingSoon: db.all(`SELECT b.id,s.name student_name,u.name unit_name,b.end FROM bookings b JOIN students s ON s.id=b.student_id JOIN units u ON u.id=b.unit_id
         WHERE b.status='Confirmed' AND b.end BETWEEN ? AND ? ORDER BY b.end LIMIT 10`, now, addDays(now, 7)),
       notEnded: db.one<{ n: number }>("SELECT count(*) n FROM bookings WHERE status='Confirmed' AND end<?", now)!.n,

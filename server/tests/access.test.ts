@@ -9,7 +9,7 @@ after(() => h.close());
 
 // Written out from the approved permission table, not read from the code it checks.
 const R: Role[] = ['resident'], O: Role[] = ['owner'], OM: Role[] = ['owner', 'manager'], OMW: Role[] = ['owner', 'manager', 'warden'];
-const OMA: Role[] = ['owner', 'manager', 'accountant'], STAFF: Role[] = ['owner', 'manager', 'accountant', 'warden'];
+const OMA: Role[] = ['owner', 'manager', 'accountant'], OA: Role[] = ['owner', 'accountant'], STAFF: Role[] = ['owner', 'manager', 'accountant', 'warden'];
 const EXPECTED: Record<string, Role[]> = {
   'GET /api/dashboard': STAFF,
   'GET /api/units': STAFF, 'GET /api/units/:id': STAFF, 'POST /api/units': OM, 'PUT /api/units/:id': OM, 'DELETE /api/units/:id': OM,
@@ -23,6 +23,13 @@ const EXPECTED: Record<string, Role[]> = {
   'GET /api/approvals': OMA, 'POST /api/approvals': OMA, 'POST /api/approvals/:id/decision': O,
   'GET /api/dues': STAFF, 'GET /api/dues/:id/reminders': STAFF,
   'GET /api/me/account': R, 'GET /api/me/invoices': R, 'GET /api/me/invoices/:id': R, 'GET /api/me/payments': R, 'GET /api/me/payments/:id': R,
+  'GET /api/expense-options': STAFF, 'GET /api/expenses': STAFF, 'GET /api/expenses/:id': STAFF, 'POST /api/expenses': STAFF, 'POST /api/expenses/:id/photo': STAFF, 'GET /api/files/:id': STAFF,
+  'POST /api/expenses/:id/decision': OM, 'POST /api/expenses/:id/payments': OMA, 'POST /api/expenses/:id/reverse': OMA, 'POST /api/expense-categories': O, 'PUT /api/expense-categories/:id': O,
+  'GET /api/recurring-bills': OMA, 'POST /api/recurring-bills': OMA, 'PUT /api/recurring-bills/:id': OMA,
+  'GET /api/staff': OA, 'POST /api/staff': O, 'PUT /api/staff/:id': O, 'POST /api/staff/:id/salary': O, 'POST /api/staff/:id/pay': OA,
+  'GET /api/budgets': OMA, 'PUT /api/budgets': O, 'POST /api/budgets/copy': O,
+  'GET /api/accounts': OMA, 'GET /api/account-moves': OMA, 'POST /api/transfers': OMA, 'GET /api/cash-counts': OMA, 'POST /api/cash-counts': OMA, 'POST /api/accounts/opening': O, 'GET /api/month-closes': OMA, 'POST /api/month-closes': O,
+  'GET /api/reports/income': OMA, 'GET /api/reports/cash-flow': OMA, 'GET /api/reports/budget': OMA, 'GET /api/reports/collections': OMA, 'GET /api/reports/occupancy': OMA, 'GET /api/reports/vendors': OMA, 'GET /api/reports/statement': OMA, 'GET /api/reports/salaries': OA,
   'GET /api/inquiries': OMW, 'PUT /api/inquiries/:id': OMW,
   'GET /api/users': O, 'POST /api/users': O, 'PUT /api/users/:id': O, 'POST /api/users/:id/password': O, 'POST /api/users/:id/authenticator-reset': O,
   'GET /api/settings': O, 'PUT /api/settings': O, 'GET /api/audit': O, 'GET /api/backups': O, 'POST /api/backups': O,

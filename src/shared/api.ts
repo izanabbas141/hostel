@@ -20,10 +20,11 @@ export class ApiError extends Error {
 let csrf = '';
 async function send<T>(path: string, method: string, body: unknown, signal?: AbortSignal): Promise<T> {
   let r: Response;
+  const photo = body instanceof Blob ? body : null;
   try {
     r = await fetch('/api' + path, {
-      method, signal, headers: method === 'GET' ? {} : { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
-      ...(method === 'GET' ? {} : { body: JSON.stringify(body ?? {}) }),
+      method, signal, headers: method === 'GET' ? {} : { 'Content-Type': photo?.type || 'application/json', 'X-CSRF-Token': csrf },
+      ...(method === 'GET' ? {} : { body: photo ?? JSON.stringify(body ?? {}) }),
     });
   } catch (e) {
     if ((e as Error).name === 'AbortError') throw e;

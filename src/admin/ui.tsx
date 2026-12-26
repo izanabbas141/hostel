@@ -13,7 +13,7 @@ export const showMonth = (month: string) => MONTH.format(new Date(month + '-01')
 export const showTime = (iso: string) => TIME.format(new Date(iso));
 export const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
 const numbered = (prefix: string) => (n: number) => `${prefix}-${String(n).padStart(6, '0')}`;
-export const invoiceNo = numbered('INV'), receiptNo = numbered('R'), depositNo = numbered('D'), settlementNo = numbered('S');
+export const invoiceNo = numbered('INV'), receiptNo = numbered('R'), depositNo = numbered('D'), settlementNo = numbered('S'), expenseNo = numbered('E');
 /** Asks before a half-filled page is left by a link, a reload or closing the tab. */
 export function useUnsaved(dirty: boolean) {
   useEffect(() => {
@@ -50,7 +50,7 @@ export function useLoad<T>(path: string | null) {
 
 const TONES: Record<string, string> = {
   Paid: 'good', Confirmed: 'good', Available: 'good', Active: 'good', Saved: 'good', Copied: 'good',
-  Approved: 'good', 'Partly paid': 'warn', Waiting: 'warn', 'Reversal asked': 'warn', Overdue: 'bad', New: 'warn', Maintenance: 'warn', 'Not set': 'warn', Unpaid: 'bad', Failed: 'bad',
+  'Within budget': 'good', 'Nearly used': 'warn', 'Over budget': 'bad', Approved: 'good', 'Partly paid': 'warn', Waiting: 'warn', 'Reversal asked': 'warn', Overdue: 'bad', New: 'warn', Maintenance: 'warn', 'Not set': 'warn', Unpaid: 'bad', Failed: 'bad',
 };
 export const Badge = ({ children }: { children: string }) => <span className={`badge ${TONES[children] ?? ''}`}>{children}</span>;
 export const Problem = ({ children, retry }: { children: ReactNode; retry?: () => void }) =>
@@ -86,6 +86,8 @@ export interface FieldSpec {
   name: string; label: string; help?: string | undefined; optional?: boolean; when?: (values: Values) => boolean;
   type?: 'text' | 'email' | 'date' | 'month' | 'money' | 'number' | 'password' | 'textarea' | 'select' | 'check' | 'lookup';
   options?: readonly (readonly [string, string])[];
+  /** For text: names already used, offered while typing. */
+  suggestions?: string[] | undefined;
   /** For lookup: which list to search, and how to show a row. */
   source?: string; show?: (row: any) => string; current?: string | undefined; autoComplete?: string;
 }
@@ -121,7 +123,8 @@ export function Field({ spec, value, error, onChange }: { spec: FieldSpec; value
       : type === 'select' ? <select {...props} value={value} onChange={change}>{value === '' && !spec.options!.some(([v]) => v === '') && <option value="">Choose…</option>}{spec.options!.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         : type === 'lookup' ? <Lookup spec={spec} value={value} onChange={onChange} props={props} />
           : type === 'money' ? <div className="money-input"><span aria-hidden="true">PKR</span><input {...props} inputMode="decimal" autoComplete="off" value={value} onChange={change} /></div>
-            : <input {...props} type={type === 'number' ? 'text' : type} inputMode={type === 'number' ? 'numeric' : undefined} autoComplete={spec.autoComplete ?? 'off'} value={value} onChange={change} />}
+            : <input {...props} type={type === 'number' ? 'text' : type} inputMode={type === 'number' ? 'numeric' : undefined} autoComplete={spec.autoComplete ?? 'off'} list={spec.suggestions && `${id}-l`} value={value} onChange={change} />}
+    {spec.suggestions && <datalist id={`${id}-l`}>{spec.suggestions.map((s) => <option key={s} value={s} />)}</datalist>}
     {notes}
   </div>;
 }

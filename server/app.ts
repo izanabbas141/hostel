@@ -23,6 +23,11 @@ import { invoiceRoutes } from './modules/billing/invoices.ts';
 import { paymentRoutes } from './modules/billing/payments.ts';
 import { planRoutes } from './modules/billing/plans.ts';
 import { inquiryRoutes } from './modules/inquiries.ts';
+import { accountRoutes } from './modules/money/accounts.ts';
+import { budgetRoutes } from './modules/money/budgets.ts';
+import { expenseRoutes } from './modules/money/expenses.ts';
+import { reportRoutes } from './modules/money/reports.ts';
+import { salaryRoutes } from './modules/money/salaries.ts';
 import { residentRoutes } from './modules/residents.ts';
 import { settingsRoutes } from './modules/settings.ts';
 import { unitRoutes } from './modules/units.ts';
@@ -127,7 +132,7 @@ export async function buildApp(ctx: AppContext) {
   });
 
   for (const register of [authRoutes, dashboardRoutes, unitRoutes, residentRoutes, bookingRoutes, planRoutes, invoiceRoutes, paymentRoutes,
-    approvalRoutes, dueRoutes, inquiryRoutes,
+    approvalRoutes, dueRoutes, expenseRoutes, salaryRoutes, accountRoutes, budgetRoutes, reportRoutes, inquiryRoutes,
     userRoutes, settingsRoutes, auditRoutes, backupRoutes]) register(app, ctx);
 
   // The built website. Hashed files are cached for a year; the page itself is always checked.

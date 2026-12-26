@@ -71,7 +71,9 @@ export const buildMonth = (db: Db, month: string): Built[] =>
   db.all<{ id: number; name: string }>(`SELECT s.id,s.name FROM ${UNBILLED} ORDER BY s.name COLLATE NOCASE,s.id`, ...span(month)).map((s) => buildInvoice(db, s, month));
 
 export const addLine = (db: Db, invoiceId: number, l: Line) =>
-  db.run('INSERT INTO invoice_lines(invoice_id,kind,label,detail,amount,created_at) VALUES(?,?,?,?,?,?)', invoiceId, l.kind, l.label, l.detail, l.amount, now());
+  // A charge or discount added after its month was closed counts in the current month.
+  db.run(`INSERT INTO invoice_lines(invoice_id,kind,label,detail,amount,created_at,billed_in)
+    SELECT id,?,?,?,?,?,iif(month<=(SELECT max(month) FROM month_closes),?,NULL) FROM invoices WHERE id=?`, l.kind, l.label, l.detail, l.amount, now(), today().slice(0, 7), invoiceId);
 
 export function issueInvoice(db: Db, id: number, dueDate: string) {
   const invoice = db.one<Row>('SELECT * FROM invoices WHERE id=?', id)!;

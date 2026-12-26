@@ -48,19 +48,21 @@ const GROUPS: { title: string; fields: FieldSpec[] }[] = [
     { name: 'fees.late_fee', label: 'Late fee', type: 'money', optional: true, help: 'A fixed amount, added once to an overdue invoice when staff choose to.' },
     { name: 'fees.rounding', label: 'Round worked-out amounts to', type: 'select', optional: true, options: [['', 'Not set'], ...['1', '5', '10', '50', '100'].map((n) => [n, `Nearest PKR ${n}`] as const)], help: 'For part months and meter readings.' },
     { name: 'print.thermal_mm', label: 'Thermal receipt paper', type: 'select', options: [['80', '80 mm wide'], ['58', '58 mm wide']] }] },
+  { title: 'Expenses', fields: [{ name: 'expenses.manager_limit', label: 'Largest bill a manager may approve', type: 'money', optional: true, help: 'Managers never approve their own bills, salaries or reversals.' }] },
   { title: 'Security and backups', fields: [
     { name: 'security.idle_minutes', label: 'Sign out after this many idle minutes', type: 'number' }, { name: 'backup.keep_days', label: 'Days to keep daily backups', type: 'number' }] },
 ];
 const NUMBERS = ['security.idle_minutes', 'backup.keep_days', 'fees.due_day', 'fees.grace_days', 'fees.rounding', 'print.thermal_mm'];
+const PAISA = ['fees.late_fee', 'expenses.manager_limit'];
 const UNSET: Record<string, string> = {
   'fees.due_day': 'Not set, so staff choose the due date each time.', 'fees.grace_days': 'Not set, so an unpaid invoice is overdue the day after its due date.',
-  'fees.late_fee': 'Not set, so late fees cannot be added.', 'fees.rounding': 'Not set, so amounts are exact to the paisa.',
+  'expenses.manager_limit': 'Not set, so every bill waits for the owner.', 'fees.late_fee': 'Not set, so late fees cannot be added.', 'fees.rounding': 'Not set, so amounts are exact to the paisa.',
 };
-const toServer = (k: string, v: string) => (!v.trim() ? '' : k === 'fees.late_fee' && Number.isFinite(Number(v)) ? Math.round(Number(v) * 100) : NUMBERS.includes(k) && Number.isFinite(Number(v)) ? Number(v) : v);
+const toServer = (k: string, v: string) => (!v.trim() ? '' : PAISA.includes(k) && Number.isFinite(Number(v)) ? Math.round(Number(v) * 100) : NUMBERS.includes(k) && Number.isFinite(Number(v)) ? Number(v) : v);
 
 export function Settings() {
   const { data, error, reload } = useLoad<Values>('/settings'), [values, setValues] = useState<Values | null>(null), [errors, setErrors] = useState<Record<string, string>>({}), [problem, setProblem] = useState(''), [busy, setBusy] = useState(false), [notice, say] = useNotice();
-  const start = useMemo(() => data && Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v === null ? '' : k === 'fees.late_fee' ? String(v / 100) : String(v)])), [data]);
+  const start = useMemo(() => data && Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v === null ? '' : PAISA.includes(k) ? String(v / 100) : String(v)])), [data]);
   useEffect(() => { if (start) setValues(start); }, [start]);
   const dirty = Boolean(values && start && JSON.stringify(values) !== JSON.stringify(start));
   useEffect(() => {
@@ -93,7 +95,7 @@ function Changes({ row }: { row: Row }) {
   const before = row.before ?? {}, after = row.after ?? {};
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((k) => k !== 'id' && (!row.before || !row.after || before[k] !== after[k]));
   if (!keys.length) return <>None</>;
-  const show = (k: string, v: any) => (v === null || v === undefined || v === '' ? 'empty' : typeof v === 'number' && (['rent', 'amount', 'paid', 'total', 'deposit', 'credit', 'due', 'dues', 'deductions', 'refund', 'still_due'].includes(k) || (k === 'value' && row.entity_id === 'fees.late_fee')) ? `PKR ${v / 100}` : String(v));
+  const show = (k: string, v: any) => (v === null || v === undefined || v === '' ? 'empty' : typeof v === 'number' && (['rent', 'amount', 'paid', 'total', 'deposit', 'credit', 'due', 'dues', 'deductions', 'refund', 'still_due', 'opening', 'expected', 'counted', 'difference', 'salary', 'spending', 'billedNet', 'receivedNet', 'accountsChange'].includes(k) || (k === 'value' && PAISA.includes(row.entity_id))) ? `PKR ${v / 100}` : String(v));
   return <ul className="changes">{keys.map((k) => <li key={k}>{k.replaceAll('_', ' ')}: {row.before && row.after ? <>{show(k, before[k])} <span aria-label="changed to">→</span> {show(k, after[k])}</> : show(k, (row.after ? after : before)[k])}</li>)}</ul>;
 }
 export function Activity() {
@@ -104,7 +106,7 @@ export function Activity() {
   ], []);
   return <><PageHead title="Audit log" /><p className="page-note">Every change and sign-in. Nobody can edit or delete these entries.</p>
     <DataTable<Row> endpoint="/audit" name="Audit log" columns={columns} searchLabel="Search the audit log" empty="Nothing recorded yet."
-      filters={[{ name: 'entity', label: 'About', options: ['unit', 'resident', 'booking', 'plan item', 'invoice', 'payment', 'deposit', 'check out', 'inquiry', 'user', 'setting', 'backup'].map((e) => [e === 'check out' ? 'check_out' : e, e[0]!.toUpperCase() + e.slice(1)] as const) }]} /></>;
+      filters={[{ name: 'entity', label: 'About', options: ['unit', 'resident', 'booking', 'plan item', 'invoice', 'payment', 'deposit', 'check out', 'expense', 'expense payment', 'recurring bill', 'budget', 'staff', 'salary payment', 'transfer', 'cash count', 'month close', 'inquiry', 'user', 'setting', 'backup'].map((e) => [e === 'check out' ? 'check_out' : e, e[0]!.toUpperCase() + e.slice(1)] as const) }]} /></>;
 }
 
 export function Backups() {

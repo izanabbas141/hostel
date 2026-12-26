@@ -6,6 +6,7 @@ import { Db, dbFile, type Row } from '../db/connection.ts';
 import { businessTotals, hasTable } from '../db/migrate.ts';
 import { open, seal, sha256, subkey } from './crypto.ts';
 import { today } from './dates.ts';
+import { copyFiles, filesDir } from './files.ts';
 import { getSetting } from './settings.ts';
 
 const MAGIC = Buffer.from('VCHB1\n');
@@ -60,6 +61,8 @@ export function createBackup(db: Db, config: Config, reason: string) {
     openBackup(config.appKey, file + '.part');
     renameSync(file + '.part', file);
     bytes = sealed.length;
+    // Photos are already encrypted and never change, so they are kept once, beside the backups.
+    copyFiles(db, filesDir(config.dataDir), filesDir(config.backupDir));
   } catch (e) {
     rmSync(file + '.part', { force: true });
     error = (e as Error).message;
@@ -73,6 +76,7 @@ export function createBackup(db: Db, config: Config, reason: string) {
       if (!existsSync(config.offsiteDir)) throw new Error('The off-server folder was not found.');
       copyFileSync(file, resolve(config.offsiteDir, basename(file)));
       openBackup(config.appKey, resolve(config.offsiteDir, basename(file)));
+      copyFiles(db, filesDir(config.dataDir), filesDir(config.offsiteDir));
       offsite = 'copied';
     } catch (e) { offsite = 'failed'; error = (e as Error).message; }
   }
@@ -97,6 +101,7 @@ export function dailyBackup(db: Db, config: Config) {
   if (made && config.offsiteDir && existsSync(resolve(config.backupDir, made.file))) {
     if (!existsSync(config.offsiteDir)) return null;
     copyFileSync(resolve(config.backupDir, made.file), resolve(config.offsiteDir, made.file));
+    copyFiles(db, filesDir(config.dataDir), filesDir(config.offsiteDir));
     db.run("UPDATE backup_runs SET offsite='copied',error=NULL WHERE file=?", made.file);
     return null;
   }
@@ -121,6 +126,8 @@ export function restoreBackup(appKey: Buffer, backupFile: string, targetDir: str
     renameSync(part, target);
   } finally { rmSync(part, { force: true }); }
   const db = new Db(target);
-  try { db.raw.exec('DELETE FROM sessions'); } finally { db.close(); }
-  return manifest;
+  try {
+    db.raw.exec('DELETE FROM sessions');
+    return { ...manifest, photos: copyFiles(db, filesDir(dirname(resolve(backupFile))), filesDir(targetDir)) };
+  } finally { db.close(); }
 }

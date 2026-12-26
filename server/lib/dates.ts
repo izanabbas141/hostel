@@ -9,4 +9,6 @@ export const nextMonth = (month: string) => {
   const [y, m] = month.split('-').map(Number) as [number, number];
   return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
 };
+export const lastDay = (month: string) => `${month}-${daysInMonth(month)}`;
+export const previousMonth = (month: string) => addDays(`${month}-01`, -1).slice(0, 7);
 export const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);

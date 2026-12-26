@@ -32,6 +32,7 @@ export function businessTotals(db: Db): Record<string, number> {
     });
   else if (hasTable(db, 'fees'))
     Object.assign(totals, { billedPaisa: one('SELECT coalesce(sum(amount),0) n FROM fees'), receivedPaisa: one('SELECT coalesce(sum(paid),0) n FROM fees') });
+  if (hasTable(db, 'expenses')) Object.assign(totals, { expenses: one('SELECT count(*) n FROM expenses'), spentPaisa: one("SELECT coalesce(sum(total),0) n FROM expenses WHERE status='Approved'"), paidOutPaisa: one('SELECT coalesce(sum(amount),0) n FROM expense_payments') });
   const people = hasTable(db, 'users') ? 'users' : hasTable(db, 'admins') ? 'admins' : null;
   if (people) totals.accounts = db.one<{ n: number }>(`SELECT count(*) n FROM ${people}`)!.n;
   return totals;

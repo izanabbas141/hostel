@@ -9,6 +9,7 @@ import { Account } from './pages/Account.tsx';
 import { Activity, Backups, People, Settings } from './pages/Owner.tsx';
 import { Home } from './pages/Home.tsx';
 import { Approvals, Dues, InvoicePage, Invoices, NewInvoices, NewPayment, Payments } from './pages/Billing.tsx';
+import { Accounts, Budgets, ExpensePage, Expenses, MonthClose, NewExpense, Recurring, Reports, Staff } from './pages/Money.tsx';
 import { Print } from './pages/Print.tsx';
 import { Bookings, Inquiries, Residents, Rooms } from './pages/Records.tsx';
 import { ResidentPage, Settle } from './pages/Resident.tsx';
@@ -28,6 +29,11 @@ const PAGES: { path: string; name: string; needs: Permission; page: () => React.
   { path: '/payments', name: 'Payments', needs: 'fees.read', page: Payments },
   { path: '/dues', name: 'Dues', needs: 'dues.read', page: Dues },
   { path: '/approvals', name: 'Approvals', needs: 'approvals.request', page: Approvals },
+  { path: '/expenses', name: 'Expenses', needs: 'expenses.request', page: Expenses },
+  { path: '/budgets', name: 'Budgets', needs: 'budgets.read', page: Budgets },
+  { path: '/accounts', name: 'Cash and accounts', needs: 'accounts.read', page: Accounts },
+  { path: '/staff', name: 'Staff salaries', needs: 'salaries.read', page: Staff },
+  { path: '/reports', name: 'Reports', needs: 'budgets.read', page: Reports },
   { path: '/inquiries', name: 'Inquiries', needs: 'inquiries.read', page: Inquiries },
   { path: '/users', name: 'Users', needs: 'users.manage', page: People },
   { path: '/activity', name: 'Audit log', needs: 'audit.read', page: Activity },
@@ -37,6 +43,10 @@ const PAGES: { path: string; name: string; needs: Permission; page: () => React.
   { path: '/residents/:id/settle', name: 'Check-out settlement', needs: 'fees.write', page: Settle, hidden: true },
   { path: '/invoices/new', name: 'Create monthly invoices', needs: 'fees.write', page: NewInvoices, hidden: true },
   { path: '/invoices/:id', name: 'Invoice', needs: 'fees.read', page: InvoicePage, hidden: true },
+  { path: '/expenses/new', name: 'Add expense', needs: 'expenses.request', page: NewExpense, hidden: true },
+  { path: '/expenses/monthly', name: 'Monthly bills', needs: 'expenses.read', page: Recurring, hidden: true },
+  { path: '/expenses/:id', name: 'Expense', needs: 'expenses.request', page: ExpensePage, hidden: true },
+  { path: '/accounts/close', name: 'Close a month', needs: 'budgets.read', page: MonthClose, hidden: true },
   { path: '/payments/new', name: 'Record payment', needs: 'fees.write', page: NewPayment, hidden: true },
 ];
 

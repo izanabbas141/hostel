@@ -1,0 +1,49 @@
+/** Bill photos: checked, re-encoded, encrypted, and kept outside the website's folder. */
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import sharp from 'sharp';
+import type { Config } from '../config.ts';
+import type { Db } from '../db/connection.ts';
+import { hasTable } from '../db/migrate.ts';
+import { open, randomToken, seal, subkey } from './crypto.ts';
+import { fail } from './errors.ts';
+
+export const MAX_UPLOAD = 10_000_000;
+export const filesDir = (dataDir: string) => resolve(dataDir, 'files');
+const path = (dir: string, name: string) => /^[0-9a-f]{64}$/.test(name) ? resolve(dir, name) : fail('Not found', 404, 'not_found');
+
+/** Decodes the picture and draws it again, which drops hidden data such as the location it was taken at. */
+export async function saveImage(config: Config, bytes: Buffer) {
+  let clean: Buffer;
+  try {
+    const image = sharp(bytes, { limitInputPixels: 50_000_000, failOn: 'error' });
+    if (!['jpeg', 'png', 'webp'].includes((await image.metadata()).format ?? '')) throw new Error('type');
+    clean = await image.rotate().resize(1800, 1800, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 75 }).toBuffer();
+  } catch { return fail('This is not a photo that can be read. Use a JPEG, PNG or WebP picture.'); }
+  const dir = filesDir(config.dataDir), name = randomToken(), file = path(dir, name);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(file + '.part', seal(subkey(config.appKey, 'files'), clean));
+  renameSync(file + '.part', file);
+  return { name, bytes: clean.length };
+}
+export function readImage(config: Config, name: string) {
+  const file = path(filesDir(config.dataDir), name);
+  if (!existsSync(file)) fail('This photo is missing from the data folder.', 404, 'not_found');
+  return open(subkey(config.appKey, 'files'), readFileSync(file));
+}
+
+/** Copies photos that the other folder does not have yet. They never change, so each is copied once. */
+export function copyFiles(db: Db, from: string, to: string) {
+  if (!hasTable(db, 'files')) return { copied: 0, missing: 0 };
+  let copied = 0, missing = 0;
+  for (const { name } of db.all<{ name: string }>('SELECT name FROM files')) {
+    const target = path(to, name);
+    if (existsSync(target)) continue;
+    if (!existsSync(path(from, name))) { missing++; continue; }
+    mkdirSync(to, { recursive: true });
+    copyFileSync(path(from, name), target + '.part');
+    renameSync(target + '.part', target);
+    copied++;
+  }
+  return { copied, missing };
+}

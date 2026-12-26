@@ -125,7 +125,7 @@ test('the check-out approval upgrade keeps earlier requests', () => {
   migrate(db, loadMigrations().slice(0, 7));
   db.run("INSERT INTO approvals(type,subject_id,student_id,amount,reason,status,requested_by,requested_at) VALUES('discount',2,2,500,'Hardship','Pending',1,'t'),('cancel_invoice',3,2,900000,'Mistake','Rejected',1,'t')");
   const rows = () => db.all('SELECT * FROM approvals ORDER BY id').map((x) => ({ ...x })), before = rows(), totals = businessTotals(db);
-  migrate(db);
+  migrate(db, loadMigrations().slice(0, 8));
   assert.deepEqual(rows(), before);
   assert.deepEqual(businessTotals(db), totals);
   assert.throws(() => db.run("INSERT INTO approvals(type,subject_id,student_id,amount,reason,status,requested_by,requested_at) VALUES('discount',2,2,500,'Again','Pending',1,'t')"), /UNIQUE/);
