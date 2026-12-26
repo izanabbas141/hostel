@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { useSession } from '../AdminApp.tsx';
+import { useSession } from '../session.ts';
 import { SpendingBars, WARNED } from './Money.tsx';
 import { money, PageHead, plural, Problem, showDate, showMonth, useLoad } from '../ui.tsx';
 
@@ -8,11 +8,18 @@ interface Unit { id: number; name: string; type: string; capacity: number; maint
 interface Dashboard {
   today: string; month: string; residents: { total: number; staying: number }; fees?: { thisMonth: Sum; allMonths: Sum }; notBilled?: number; drafts?: number; approvals?: number; expensesWaiting?: number; billsDue?: { n: number; amount: number; overdue: number }; spending?: { id: number; name: string; budget: number | null; spent: number; used: number | null; state: string }[];
   leavingSoon: { id: number; student_name: string; unit_name: string; end: string }[]; notEnded: number; units: Unit[];
+  complaints?: { open: number; urgent: number }; lowStock?: string[]; absent?: { n: number; day: string | null }; visits?: { id: number; name: string; visit_on: string }[]; proofsWaiting?: number; withoutBed: number;
   newInquiries?: number; backup?: { lastAt: string | null; offsite: string | null };
 }
 
 function Attention({ d }: { d: Dashboard }) {
   const items: { text: string; to: string; action: string }[] = [];
+  if (d.complaints?.urgent) items.push({ text: `${plural(d.complaints.urgent, 'urgent complaint')} not resolved`, to: '/complaints?status=Not+resolved&priority=Urgent', action: 'Open complaints' });
+  if (d.complaints && d.complaints.open > d.complaints.urgent) items.push({ text: `${plural(d.complaints.open - d.complaints.urgent, 'other complaint')} not resolved`, to: '/complaints?status=Not+resolved', action: 'Open complaints' });
+  if (d.proofsWaiting) items.push({ text: `${plural(d.proofsWaiting, 'payment proof')} from residents to check`, to: '/payment-proofs?status=Waiting', action: 'Check them' });
+  if (d.absent?.n) items.push({ text: `${plural(d.absent.n, 'resident')} absent on the night of ${showDate(d.absent.day!)}`, to: '/register', action: 'Open register' });
+  for (const v of d.visits ?? []) items.push({ text: v.visit_on < d.today ? `${v.name} was to visit on ${showDate(v.visit_on)}` : `${v.name} visits today`, to: '/inquiries?status=Visit', action: 'Open inquiry' });
+  if (d.lowStock?.length) items.push({ text: `Kitchen stock is low: ${d.lowStock.slice(0, 5).join(', ')}${d.lowStock.length > 5 ? ` and ${d.lowStock.length - 5} more` : ''}`, to: '/mess?tab=stock', action: 'Open stock' });
   if (d.newInquiries) items.push({ text: `${plural(d.newInquiries, 'new inquiry', 'new inquiries')} waiting for a reply`, to: '/inquiries?status=New', action: 'Open inquiries' });
   if (d.approvals) items.push({ text: `${plural(d.approvals, 'request')} waiting for your approval`, to: '/approvals?status=Pending', action: 'Decide' });
   if (d.expensesWaiting) items.push({ text: `${plural(d.expensesWaiting, 'expense')} waiting for your approval`, to: '/expenses?status=Waiting', action: 'Decide' });
@@ -23,6 +30,7 @@ function Attention({ d }: { d: Dashboard }) {
   else if (d.fees?.allMonths.unpaid) items.push({ text: `${plural(d.fees.allMonths.unpaid, 'invoice')} not fully paid, ${money(d.fees.allMonths.billed - d.fees.allMonths.received)} due`, to: '/dues', action: 'See who owes' });
   if (d.notBilled) items.push({ text: `${plural(d.notBilled, 'resident')} without an invoice for ${showMonth(d.month)}`, to: '/invoices/new', action: 'Create invoices' });
   if (d.drafts) items.push({ text: `${plural(d.drafts, 'draft invoice')} not issued yet`, to: '/invoices?status=Draft', action: 'Review drafts' });
+  if (d.withoutBed) items.push({ text: `${plural(d.withoutBed, 'resident')} in a room without a chosen bed`, to: '/beds', action: 'Open bed map' });
   if (d.notEnded) items.push({ text: `${plural(d.notEnded, 'booking')} past the check-out date but still confirmed`, to: '/bookings?status=Confirmed&sort=end', action: 'Review bookings' });
   for (const b of d.leavingSoon) items.push({ text: `${b.student_name} is due to leave ${b.unit_name} on ${showDate(b.end)}`, to: `/bookings?q=${encodeURIComponent(b.student_name)}`, action: 'Open booking' });
   if (d.backup?.offsite === 'not set') items.push({ text: 'Backups are only on this computer. If its disk fails, they are lost too.', to: '/backups', action: 'Set up a second copy' });
@@ -65,6 +73,7 @@ function Occupancy({ d }: { d: Dashboard }) {
       })}
       <p className="legend"><span className="beds" aria-hidden="true"><i className="taken" /></span> taken <span className="beds" aria-hidden="true"><i /></span> free</p>
     </> : <p>No rooms are added yet. <Link to="/rooms">Add the first room</Link></p>}
+    {d.units.length > 0 && <p className="note"><Link to="/beds">Open the bed map</Link></p>}
   </section>;
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { encode } from 'uqr';
 import { api, type SessionInfo } from '../shared/api.ts';
+import { useLang } from '../shared/lang.ts';
 import { useSite } from '../shared/site.ts';
 import { Field, Problem } from './ui.tsx';
 
@@ -18,9 +19,9 @@ function useSubmit(work: () => Promise<unknown>) {
 }
 
 export function Frame({ title, children }: { title: string; children: ReactNode }) {
-  const site = useSite();
-  useEffect(() => { document.title = `${title} · ${site.name}`; }, [title, site.name]);
-  return <main className="sign-in"><div className="sign-in-card"><p className="sign-in-brand">{site.name}</p><h1>{title}</h1>{children}</div><a href="/">Back to the website</a></main>;
+  const site = useSite(), { t } = useLang();
+  useEffect(() => { document.title = `${t(title)} · ${site.name}`; }, [title, site.name, t]);
+  return <main className="sign-in"><div className="sign-in-card"><p className="sign-in-brand">{site.name}</p><h1>{t(title)}</h1>{children}</div><a href="/">{t('Back to the website')}</a></main>;
 }
 
 export function QrCode({ text }: { text: string }) {
@@ -59,7 +60,7 @@ export function AuthenticatorSetup({ start, onDone }: { start: () => Promise<{ s
 }
 
 export function PasswordForm({ onDone }: { onDone: Done }) {
-  const [v, setV] = useState({ current: '', password: '', again: '' });
+  const [v, setV] = useState({ current: '', password: '', again: '' }), { t } = useLang();
   const { busy, problem, submit } = useSubmit(async () => {
     if (v.password !== v.again) throw new Error('The two new passwords are different.');
     await api('/account/password', 'POST', { current: v.current, password: v.password });
@@ -70,18 +71,18 @@ export function PasswordForm({ onDone }: { onDone: Done }) {
     <Field spec={{ name: 'current', label: 'Current password', type: 'password', autoComplete: 'current-password' }} value={v.current} onChange={(current) => setV({ ...v, current })} />
     <Field spec={{ name: 'password', label: 'New password', type: 'password', autoComplete: 'new-password', help: 'At least 12 characters. Three or four unrelated words work well.' }} value={v.password} onChange={(password) => setV({ ...v, password })} />
     <Field spec={{ name: 'again', label: 'New password again', type: 'password', autoComplete: 'new-password' }} value={v.again} onChange={(again) => setV({ ...v, again })} />
-    <button disabled={busy}>{busy ? 'Saving…' : 'Save new password'}</button>
+    <button disabled={busy}>{busy ? t('Saving…') : t('Save new password')}</button>
   </form>;
 }
 
 function Login({ onDone, message }: { onDone: Done; message: string }) {
-  const [v, setV] = useState({ username: '', password: '' });
+  const [v, setV] = useState({ username: '', password: '' }), { t } = useLang();
   const { busy, problem, submit } = useSubmit(async () => { await api('/login', 'POST', v); await onDone(); });
   return <form onSubmit={submit}>
-    {problem ? <Problem>{problem}</Problem> : message && <div role="status" className="message warn">{message}</div>}
+    {problem ? <Problem>{problem}</Problem> : message && <div role="status" className="message warn">{t(message)}</div>}
     <Field spec={{ name: 'username', label: 'Username', autoComplete: 'username' }} value={v.username} onChange={(username) => setV({ ...v, username })} />
     <Field spec={{ name: 'password', label: 'Password', type: 'password', autoComplete: 'current-password' }} value={v.password} onChange={(password) => setV({ ...v, password })} />
-    <button disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+    <button disabled={busy}>{busy ? t('Signing in…') : t('Sign in')}</button>
   </form>;
 }
 
@@ -97,9 +98,10 @@ function Code({ onDone }: { onDone: Done }) {
 }
 
 export function SignIn({ session, message, refresh }: { session: SessionInfo; message: string; refresh: Done }) {
-  const leave = <button type="button" className="link" onClick={() => void api('/logout', 'POST').then(refresh, refresh)}>Sign in as someone else</button>;
+  const { t } = useLang();
+  const leave = <button type="button" className="link" onClick={() => void api('/logout', 'POST').then(refresh, refresh)}>{t('Sign in as someone else')}</button>;
   if (session.stage === 'code') return <Frame title="Enter your code"><Code onDone={refresh} />{leave}</Frame>;
-  if (session.stage === 'password') return <Frame title="Choose a new password"><p>You need your own password before you continue.</p><PasswordForm onDone={refresh} />{leave}</Frame>;
+  if (session.stage === 'password') return <Frame title="Choose a new password"><p>{t('You need your own password before you continue.')}</p><PasswordForm onDone={refresh} />{leave}</Frame>;
   if (session.stage === 'enrol') return <Frame title="Protect your account"><p>Your role uses a code from your phone as well as a password.</p>
     <AuthenticatorSetup start={() => api('/account/authenticator/start', 'POST')} onDone={refresh} />{leave}</Frame>;
   return <Frame title="Sign in"><Login onDone={refresh} message={message} /></Frame>;

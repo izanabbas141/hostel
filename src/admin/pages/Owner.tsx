@@ -1,19 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, ApiError } from '../../shared/api.ts';
-import { useSession } from '../AdminApp.tsx';
+import { useSession } from '../session.ts';
 import { DataTable, type Column } from '../DataTable.tsx';
 import { Badge, ConfirmDialog, Field, FormDialog, PageHead, Problem, ROLE_NAMES, showTime, useLoad, useNotice, type FieldSpec, type Values } from '../ui.tsx';
 
 type Row = Values & { id: number };
 const STAFF = ['owner', 'manager', 'accountant', 'warden'].map((r) => [r, ROLE_NAMES[r]!] as const);
-const ROLE_HELP = 'Managers run rooms, residents and bookings. Accountants handle invoices and payments. Wardens can view records and dues, and answer inquiries. Owners can do everything.';
+const ROLE_HELP = 'Managers run rooms, residents and bookings. Accountants handle invoices and payments. Wardens handle complaints, the daily register, the mess, notices and inquiries, and can view records and dues. Owners can do everything.';
 
 export function People() {
   const { user } = useSession(), [open, setOpen] = useState<{ kind: 'add' | 'edit' | 'password' | 'phone'; row?: Row } | null>(null), [turn, setTurn] = useState(0), [notice, say] = useNotice();
   const close = () => setOpen(null), done = (text: string) => { say(text); setTurn((n) => n + 1); }, row = open?.row;
   const columns = useMemo<Column<Row>[]>(() => [
     { id: 'username', header: 'User', sort: 'username', cell: (u) => <><strong>{u.display_name || u.username}</strong>{u.display_name && <><br />{u.username}</>}</> },
-    { id: 'role', header: 'Role', sort: 'role', cell: (u) => ROLE_NAMES[u.role] },
+    { id: 'role', header: 'Role', sort: 'role', cell: (u) => (u.student_id ? <Link to={`/residents/${u.student_id}`}>Resident</Link> : ROLE_NAMES[u.role]) },
     { id: 'status', header: 'Status', cell: (u) => <Badge>{u.active ? 'Active' : 'Turned off'}</Badge> },
     { id: 'authenticator', header: 'Authenticator', cell: (u) => (u.has_authenticator ? 'Set up' : ['owner', 'accountant'].includes(u.role) ? 'Asked at next sign-in' : 'Not used') },
     { id: 'actions', header: 'Actions', cell: (u) => <div className="actions"><button type="button" className="quiet" aria-label={`Edit ${u.username}`} onClick={() => setOpen({ kind: 'edit', row: u })}>Edit</button>
@@ -23,7 +24,7 @@ export function People() {
   const role: FieldSpec = { name: 'role', label: 'Role', type: 'select', options: STAFF, help: ROLE_HELP };
   const password: FieldSpec = { name: 'password', label: 'Temporary password', help: 'At least 12 characters. They must replace it when they sign in.' };
   return <>
-    <PageHead title="Users"><button type="button" onClick={() => setOpen({ kind: 'add' })}>Add user</button></PageHead>{notice}
+    <PageHead title="Users"><button type="button" onClick={() => setOpen({ kind: 'add' })}>Add user</button></PageHead><p className="page-note">To give a resident a portal account, open the resident's page.</p>{notice}
     <DataTable<Row> endpoint="/users" name="Users" columns={columns} searchLabel="Search by name" empty="No users." refresh={turn} />
     {open?.kind === 'add' && <FormDialog title="Add user" submit="Add user" onClose={close} initial={{ username: '', display_name: '', role: '', password: '' }}
       fields={[{ name: 'username', label: 'Username' }, { name: 'display_name', label: 'Full name', optional: true }, role, password]} onSave={async (v) => { await api('/users', 'POST', v); done('User added.'); }} />}
@@ -47,16 +48,20 @@ const GROUPS: { title: string; fields: FieldSpec[] }[] = [
     { name: 'fees.due_day', label: 'Usual due day of the month', type: 'number', optional: true, help: 'From 1 to 28.' }, { name: 'fees.grace_days', label: 'Grace days after the due date', type: 'number', optional: true },
     { name: 'fees.late_fee', label: 'Late fee', type: 'money', optional: true, help: 'A fixed amount, added once to an overdue invoice when staff choose to.' },
     { name: 'fees.rounding', label: 'Round worked-out amounts to', type: 'select', optional: true, options: [['', 'Not set'], ...['1', '5', '10', '50', '100'].map((n) => [n, `Nearest PKR ${n}`] as const)], help: 'For part months and meter readings.' },
+    { name: 'fees.how_to_pay', label: 'How residents can pay', type: 'textarea', optional: true, help: 'Shown in the resident portal. Give the account name and number.' },
     { name: 'print.thermal_mm', label: 'Thermal receipt paper', type: 'select', options: [['80', '80 mm wide'], ['58', '58 mm wide']] }] },
   { title: 'Expenses', fields: [{ name: 'expenses.manager_limit', label: 'Largest bill a manager may approve', type: 'money', optional: true, help: 'Managers never approve their own bills, salaries or reversals.' }] },
+  { title: 'Mess and residents', fields: [
+    { name: 'mess.cutoff', label: 'Last time to change a meal', optional: true, help: 'A time on the day before, such as 20:00.' }, { name: 'residents.keep_documents_months', label: 'Months to keep documents after check-out', type: 'number', optional: true, help: 'After this, CNIC numbers and document photos are deleted automatically.' }] },
   { title: 'Security and backups', fields: [
     { name: 'security.idle_minutes', label: 'Sign out after this many idle minutes', type: 'number' }, { name: 'backup.keep_days', label: 'Days to keep daily backups', type: 'number' }] },
 ];
-const NUMBERS = ['security.idle_minutes', 'backup.keep_days', 'fees.due_day', 'fees.grace_days', 'fees.rounding', 'print.thermal_mm'];
+const NUMBERS = ['security.idle_minutes', 'backup.keep_days', 'fees.due_day', 'fees.grace_days', 'fees.rounding', 'print.thermal_mm', 'residents.keep_documents_months'];
 const PAISA = ['fees.late_fee', 'expenses.manager_limit'];
 const UNSET: Record<string, string> = {
   'fees.due_day': 'Not set, so staff choose the due date each time.', 'fees.grace_days': 'Not set, so an unpaid invoice is overdue the day after its due date.',
-  'expenses.manager_limit': 'Not set, so every bill waits for the owner.', 'fees.late_fee': 'Not set, so late fees cannot be added.', 'fees.rounding': 'Not set, so amounts are exact to the paisa.',
+  'expenses.manager_limit': 'Not set, so every bill waits for the owner.', 'fees.late_fee': 'Not set, so late fees cannot be added.', 'fees.rounding': 'Not set, so amounts are exact to the paisa.', 'fees.how_to_pay': 'Not set, so the portal tells residents to ask the office.',
+  'mess.cutoff': 'Not set, so residents cannot change meals in the portal.', 'residents.keep_documents_months': 'Not set, so documents are kept until somebody deletes them.',
 };
 const toServer = (k: string, v: string) => (!v.trim() ? '' : PAISA.includes(k) && Number.isFinite(Number(v)) ? Math.round(Number(v) * 100) : NUMBERS.includes(k) && Number.isFinite(Number(v)) ? Number(v) : v);
 
@@ -88,7 +93,7 @@ export function Settings() {
 }
 
 const ACTIONS: Record<string, string> = {
-  request: 'Asked the owner', approve: 'Approved', reject: 'Rejected', create: 'Added', update: 'Changed', delete: 'Deleted', sign_in: 'Signed in', sign_out: 'Signed out', sign_in_failed: 'Failed sign-in', password_changed: 'Changed own password', password_reset: 'Password reset',
+  view: 'Opened', move: 'Moved', cancel: 'Cancelled', request: 'Asked the owner', approve: 'Approved', reject: 'Rejected', create: 'Added', update: 'Changed', delete: 'Deleted', sign_in: 'Signed in', sign_out: 'Signed out', sign_in_failed: 'Failed sign-in', password_changed: 'Changed own password', password_reset: 'Password reset',
   authenticator_added: 'Set up authenticator', authenticator_removed: 'Removed authenticator', authenticator_reset: 'Authenticator reset', recovery_code_used: 'Used a recovery code', recovery_codes_replaced: 'New recovery codes',
 };
 function Changes({ row }: { row: Row }) {
@@ -101,12 +106,12 @@ function Changes({ row }: { row: Row }) {
 export function Activity() {
   const columns = useMemo<Column<Row>[]>(() => [
     { id: 'at', header: 'When', sort: 'at', cell: (a) => showTime(a.at) }, { id: 'who', header: 'Who', cell: (a) => <><strong>{a.username}</strong><br />{ROLE_NAMES[a.role] ?? a.role}</> },
-    { id: 'what', header: 'What', cell: (a) => `${ACTIONS[a.action] ?? a.action}${['create', 'update', 'delete', 'request', 'approve', 'reject'].includes(a.action) || a.action.endsWith('_reset') ? `: ${a.entity.replaceAll('_', ' ')} ${a.entity_id ?? ''}` : ''}` },
+    { id: 'what', header: 'What', cell: (a) => `${ACTIONS[a.action] ?? a.action}${['create', 'update', 'delete', 'request', 'approve', 'reject', 'view', 'move', 'cancel'].includes(a.action) || a.action.endsWith('_reset') ? `: ${a.entity.replaceAll('_', ' ')} ${a.entity_id ?? ''}` : ''}` },
     { id: 'changes', header: 'Details', cell: (a) => <Changes row={a} /> },
   ], []);
   return <><PageHead title="Audit log" /><p className="page-note">Every change and sign-in. Nobody can edit or delete these entries.</p>
     <DataTable<Row> endpoint="/audit" name="Audit log" columns={columns} searchLabel="Search the audit log" empty="Nothing recorded yet."
-      filters={[{ name: 'entity', label: 'About', options: ['unit', 'resident', 'booking', 'plan item', 'invoice', 'payment', 'deposit', 'check out', 'expense', 'expense payment', 'recurring bill', 'budget', 'staff', 'salary payment', 'transfer', 'cash count', 'month close', 'inquiry', 'user', 'setting', 'backup'].map((e) => [e === 'check out' ? 'check_out' : e, e[0]!.toUpperCase() + e.slice(1)] as const) }]} /></>;
+      filters={[{ name: 'entity', label: 'About', options: ['unit', 'resident', 'booking', 'plan item', 'invoice', 'payment', 'deposit', 'check out', 'expense', 'expense payment', 'recurring bill', 'budget', 'staff', 'salary payment', 'staff advance', 'complaint', 'attendance', 'leave', 'menu', 'notice', 'payment proof', 'document photo', 'identity number', 'transfer', 'cash count', 'month close', 'inquiry', 'user', 'setting', 'backup'].map((e) => [e === 'check out' ? 'check_out' : e, e[0]!.toUpperCase() + e.slice(1)] as const) }]} /></>;
 }
 
 export function Backups() {

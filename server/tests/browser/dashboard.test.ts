@@ -1,56 +1,18 @@
-/** Drives the real pages in an installed browser. Set BROWSER_CHANNEL=chrome to use Chrome instead of Edge. */
+/** Drives the real pages in an installed browser. */
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { resolve } from 'node:path';
 import { after, before, test } from 'node:test';
 import sharp from 'sharp';
-import { chromium, type Browser, type Page } from 'playwright-core';
-import { ROOT } from '../../config.ts';
+import type { Browser, Page } from 'playwright-core';
 import { totpAt, totpStep } from '../../lib/totp.ts';
 import { addDays, previousMonth, today } from '../../lib/dates.ts';
-import { addUser, GOOD_PASSWORD, harness, type Harness } from '../helpers.ts';
+import { addUser, GOOD_PASSWORD, type Harness } from '../helpers.ts';
+import { resolve } from 'node:path';
+import { openBrowser, shots } from './kit.ts';
 
-const shots = resolve(process.env.SHOTS_DIR || resolve(ROOT, 'previews'));
-const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
-const WIDTHS = [360, 390, 768, 1024, 1440];
-let h: Harness, browser: Browser, page: Page;
-const problems: string[] = [];
-
-before(async () => {
-  mkdirSync(shots, { recursive: true });
-  h = await harness();
-  await addUser(h.db, 'demo.owner', 'owner');
-  browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' });
-  page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  // The public photos are on another site until stage 5, so the test does not depend on the internet.
-  await page.route(/unsplash|google\.com/, (r) => r.abort());
-  page.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED|40[01] /.test(m.text())) problems.push(m.text().slice(0, 200)); });
-  page.on('pageerror', (e) => problems.push(e.message));
-});
-after(async () => { await browser?.close(); await h?.close(); });
-
-async function accessible(where: string) {
-  await page.evaluate(axe);
-  const found = await page.evaluate(async () => (await (window as any).axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }))
-    .violations.map((v: any) => `${v.id}: ${v.nodes.map((n: any) => n.target.join(' ')).slice(0, 4).join(' | ')}`));
-  assert.deepEqual(found, [], `accessibility problems on ${where}`);
-}
-async function fits(where: string) {
-  for (const width of WIDTHS) {
-    await page.setViewportSize({ width, height: 900 });
-    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    assert.ok(over <= 0, `${where} scrolls sideways by ${over}px at ${width}px`);
-  }
-  await page.setViewportSize({ width: 1440, height: 900 });
-}
-const shot = async (name: string) => {
-  await page.screenshot({ path: resolve(shots, `${name}-desktop.png`), fullPage: true });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: resolve(shots, `${name}-mobile.png`), fullPage: true });
-  await page.setViewportSize({ width: 1440, height: 900 });
-};
-const save = async (name = 'Save') => { await page.getByRole('dialog').getByRole('button', { name, exact: true }).click(); await page.getByRole('dialog').waitFor({ state: 'detached' }); };
+let kit: Awaited<ReturnType<typeof openBrowser>>, h: Harness, browser: Browser, page: Page, problems: string[];
+let accessible: typeof kit.accessible, fits: typeof kit.fits, shot: typeof kit.shot, save: typeof kit.save;
+before(async () => { kit = await openBrowser(); ({ h, browser, page, problems, accessible, fits, shot, save } = kit); });
+after(() => kit?.close());
 
 test('the owner signs in, protects the account and runs the records', { timeout: 180_000 }, async () => {
   await page.goto(h.base + '/admin');
@@ -79,7 +41,7 @@ test('the owner signs in, protects the account and runs the records', { timeout:
     await page.getByRole('button', { name: 'Add room or flat' }).click();
     await page.getByLabel('Room or flat number').fill(name);
     await page.getByRole('dialog').getByLabel('Type', { exact: true }).selectOption(type);
-    await page.getByLabel('Residents it can hold').fill(capacity);
+    await page.getByLabel('Number of beds').fill(capacity);
     await page.getByLabel('Monthly rate').fill(rent);
     await save();
   }
@@ -379,8 +341,10 @@ test('a website inquiry reaches the dashboard', { timeout: 120_000 }, async () =
   await page.getByText('Demo Resident One is due to leave Demo 101').waitFor();
   await accessible('home'); await fits('home'); await shot('home');
   await page.getByRole('link', { name: 'Open inquiries' }).click();
-  await page.getByLabel('Status for Demo Visitor').selectOption('Contacted');
-  await page.getByText('Status saved.').waitFor();
+  await page.getByRole('button', { name: 'Update inquiry from Demo Visitor' }).click();
+  await page.getByRole('dialog').getByLabel('Status', { exact: true }).selectOption('Contacted');
+  await save();
+  await page.getByText('Inquiry saved.').waitFor();
   await accessible('inquiries'); await fits('inquiries');
 });
 

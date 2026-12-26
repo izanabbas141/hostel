@@ -25,7 +25,7 @@ export const residentRoutes: Module = (app, { db }) => {
   app.get('/api/students/:id', { config: { access: 'students.read' } }, (req) => {
     const id = idOf(req.params), resident = find(id);
     return {
-      ...resident, ...profileOf(db, id), documents: can(req.user!.role, 'documents.manage') ? db.all("SELECT id,label,added_name,added_at FROM uploads WHERE student_id=? AND area='document' ORDER BY id", id) : [], plan: can(req.user!.role, 'fees.read') ? planOf(db, id) : [],
+      ...resident, ...profileOf(db, id), ...(can(req.user!.role, 'users.manage') ? { portal: db.one<Row>("SELECT username FROM users WHERE student_id=?", id)?.username ?? null } : {}), documents: can(req.user!.role, 'documents.manage') ? db.all("SELECT id,label,added_name,added_at FROM uploads WHERE student_id=? AND area='document' ORDER BY id", id) : [], plan: can(req.user!.role, 'fees.read') ? planOf(db, id) : [],
       bookings: db.all('SELECT b.*,u.name unit_name,u.rent unit_rent,u.building,u.floor,d.number bed FROM bookings b JOIN units u ON u.id=b.unit_id LEFT JOIN beds d ON d.id=b.bed_id WHERE b.student_id=? ORDER BY b.start DESC', id),
     };
   });

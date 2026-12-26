@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../shared/api.ts';
-import { useSession } from '../AdminApp.tsx';
+import { useSession } from '../session.ts';
 import { DataTable, StaticTable, type Column } from '../DataTable.tsx';
 import { Badge, ConfirmDialog, Dialog, Field, FormDialog, formKey, invoiceNo, money, PageHead, plural, Problem, receiptNo, showDate, showMonth, showTime, today, useLoad, useNotice, useUnsaved, type Values } from '../ui.tsx';
 
@@ -61,7 +61,7 @@ interface Built { student_id: number; name: string; days: number; total: number;
 interface Preview { month: string; ready: Built[]; waiting: Built[]; total: number; existing: number; due_date: string | null }
 
 export function NewInvoices() {
-  const [month, setMonth] = useState(today().slice(0, 7)), [due, setDue] = useState(''), [draft, setDraft] = useState(false), [reading, setReading] = useState<{ item_id: number; label: string; previous: number | null; name: string } | null>(null);
+  const [params] = useSearchParams(), [month, setMonth] = useState(params.get('month') ?? today().slice(0, 7)), [due, setDue] = useState(''), [draft, setDraft] = useState(false), [reading, setReading] = useState<{ item_id: number; label: string; previous: number | null; name: string } | null>(null);
   const { data, error, reload, loading } = useLoad<Preview>(`/invoice-runs/preview?month=${month}`), [busy, setBusy] = useState(false), [problem, setProblem] = useState(''), go = useNavigate();
   useEffect(() => { if (data) setDue(data.due_date ?? ''); }, [data?.month, data?.due_date]);
   return <>

@@ -5,7 +5,7 @@ import { depositNo, invoiceNo, money, Problem, receiptNo, settlementNo, showDate
 
 const TYPES: Record<string, { source: string; back: (d: Values) => string }> = {
   receipt: { source: '/payments', back: (d) => `/residents/${d.student_id}` }, invoice: { source: '/invoices', back: (d) => `/invoices/${d.id}` },
-  deposit: { source: '/deposits', back: (d) => `/residents/${d.student_id}` }, settlement: { source: '/settlements', back: (d) => `/residents/${d.student_id}` },
+  deposit: { source: '/deposits', back: (d) => `/residents/${d.student_id}` }, settlement: { source: '/settlements', back: (d) => `/residents/${d.student_id}` }, payslip: { source: '/payslips', back: () => '/staff' },
 };
 const Lines = ({ rows }: { rows: ([ReactNode, number] | [ReactNode, number, true] | false)[] }) => <table className="sums"><tbody>{rows.filter((r) => r !== false).map(([label, amount, total], i) => <tr key={i} className={total ? 'total' : ''}><th scope="row">{label}</th><td className="money">{money(amount)}</td></tr>)}</tbody></table>;
 const Facts = ({ rows }: { rows: ([string, ReactNode] | false | '' | null)[] }) => <dl>{rows.filter((r) => Array.isArray(r)).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
@@ -24,6 +24,10 @@ function Body({ type, d }: { type: string; d: Values }) {
   if (type === 'deposit') return <><h1>Security deposit receipt</h1>
     <Facts rows={[['Number', depositNo(d.number)], ['Date', showDate(d.entry_date)], ['Resident', d.student_name], ['Method', d.method], d.reference && ['Reference', d.reference], ['Recorded by', d.recorded_name]]} />
     <Lines rows={[['Deposit received', d.amount, true]]} /><p>This deposit belongs to the resident and is settled at check-out. Held on {showDate(d.today)}: {money(d.held)}.</p></>;
+  if (type === 'payslip') return <><h1>Payslip</h1>{Boolean(d.reversed) && <p className="stamp">Reversed. This payslip is no longer valid.</p>}
+    <Facts rows={[['Name', d.staff_name], ['Job', d.job], ['Month', showMonth(d.month)], ...d.attendance.map((a: Values) => [({ Present: 'Days present', Absent: 'Days absent', Leave: 'Days on leave', 'Half day': 'Half days' } as Record<string, string>)[a.status]!, a.n] as [string, ReactNode]), d.notes && ['Note', d.notes]]} />
+    <Lines rows={[['Salary for the month', d.total, true], ...d.payments.map((p: Values) => [p.reference === 'Taken from the advance' ? <>Taken from the advance, {showDate(p.paid_on)}</> : <>Paid by {p.method.toLowerCase()}, {showDate(p.paid_on)}</>, -p.amount] as [ReactNode, number]), ['Still to pay', d.total - d.paid, true]]} />{d.advance > 0 && <p>Advance left on {showDate(d.today)}: {money(d.advance)}.</p>}
+    <div className="signatures"><span>Received by</span><span>For the hostel</span></div></>;
   return <><h1>Check-out settlement</h1>
     <Facts rows={[['Number', settlementNo(d.id)], ['Date', showDate(d.settled_on)], ['Resident', d.student_name], ['Refund paid by', d.method], d.reference && ['Reference', d.reference], d.prepared_name && ['Prepared by', d.prepared_name], ['Approved by', d.recorded_name]]} />
     <Lines rows={[['Deposit held', d.deposit], d.credit > 0 && ['Credit', d.credit], d.dues > 0 && ['Unpaid fees', -d.dues], ...d.entries.filter((e: Values) => e.kind === 'deduction').map((e: Values) => [e.reason, e.amount] as [string, number]), ['Refund', d.refund, true], d.still_due > 0 && ['Fees still unpaid', d.still_due]]} />
@@ -31,9 +35,9 @@ function Body({ type, d }: { type: string; d: Values }) {
 }
 
 /** A print page for A4 or thermal paper. The browser's print window also saves it as a PDF. */
-export function Print() {
+export function Print({ portal = false }: { portal?: boolean }) {
   const { type = '', id } = useParams(), [params, setParams] = useSearchParams(), site = useSite(), sheet = useRef<HTMLElement>(null), asked = useRef(false);
-  const kind = Object.hasOwn(TYPES, type) ? TYPES[type]! : null, { data, error } = useLoad<Values>(kind ? `${kind.source}/${id}` : null), paper = useLoad<{ thermal_mm: number }>('/print-settings');
+  const kind = Object.hasOwn(TYPES, type) ? TYPES[type]! : null, { data, error } = useLoad<Values>(kind ? `${portal ? '/me' : ''}${kind.source}/${id}` : null), paper = useLoad<{ thermal_mm: number }>('/print-settings');
   const size = params.get('size') ?? localStorage.getItem('paper') ?? (type === 'receipt' || type === 'deposit' ? 'thermal' : 'a4'), width = paper.data?.thermal_mm ?? 80;
   const setSize = (s: string) => { localStorage.setItem('paper', s); setParams((p) => { p.set('size', s); p.delete('print'); return p; }, { replace: true }); };
   useEffect(() => {
@@ -46,8 +50,8 @@ export function Print() {
     return () => { document.adoptedStyleSheets = []; };
   }, [data, paper.data, size, width, site]);
   if (!kind) return <h1>Page not found</h1>;
-  return <main className="print-page">
-    <div className="print-bar"><Link className="button quiet" to={data ? kind.back(data) : '/'}>Back</Link><label>Paper <select value={size} onChange={(e) => setSize(e.target.value)}><option value="thermal">Thermal, {width} mm</option><option value="a4">A4</option></select></label><button type="button" disabled={!data} onClick={() => window.print()}>Print or save as PDF</button></div>
+  return <main className="print-page" dir="ltr" lang="en">
+    <div className="print-bar"><Link className="button quiet" to={portal ? '/receipts' : data ? kind.back(data) : '/'}>Back</Link><label>Paper <select value={size} onChange={(e) => setSize(e.target.value)}><option value="thermal">Thermal, {width} mm</option><option value="a4">A4</option></select></label><button type="button" disabled={!data} onClick={() => window.print()}>Print or save as PDF</button></div>
     {error && <Problem>{error}</Problem>}
     {data && <article ref={sheet} className={`sheet ${size} w${width}`}><header><strong>{site.name}</strong>{site.address && <span>{site.address}</span>}{site.phone && <span>{site.phone}</span>}</header><Body type={type} d={data} /><footer>Printed {showDate(today())}</footer></article>}
   </main>;

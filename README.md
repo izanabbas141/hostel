@@ -2,7 +2,7 @@
 
 Public website and private hostel dashboard. Records are kept in one SQLite file on your computer or server. No separate database is needed.
 
-**Status:** stages 1 (foundation), 2 (fees) and 3 (expenses, budgets, accounts and reports) of 6 are built. Beds, complaints, mess, the resident portal, the new public design and the assistant come in later stages.
+**Status:** stages 1 (foundation), 2 (fees), 3 (expenses, budgets, accounts and reports) and 4 (beds, daily work and the resident portal) of 6 are built. The new public design and the assistant come next.
 
 ## Start on Windows
 
@@ -14,7 +14,7 @@ npm run setup
 npm run dev
 ```
 
-`npm run setup` asks for the owner's username and password. There are no default passwords. Open http://localhost:5173 for the website and http://localhost:5173/admin for the dashboard. Press Ctrl+C to stop.
+`npm run setup` asks for the owner's username and password. There are no default passwords. Open http://localhost:5173 for the website, http://localhost:5173/admin for the dashboard and http://localhost:5173/portal for residents. Press Ctrl+C to stop.
 
 At the first sign-in, the owner scans a QR code with an authenticator app, such as Google Authenticator, and saves ten recovery codes.
 
@@ -37,21 +37,26 @@ The server checks every request. Hiding a button is only a convenience.
 | Area | Owner | Manager | Accountant | Warden | Resident |
 |---|---|---|---|---|---|
 | Users, settings, audit log, backups | Full | No | No | No | No |
-| Rooms, residents, bookings | Full | Full | View | View | No |
+| Rooms, beds, residents, bookings | Full | Full | View | View | Own, view |
+| Documents and full CNIC | Full | Full | No | No | No |
 | Fee plans, invoices, payments, deposits | Full | Full | Full | No | Own, view |
+| Payment proofs from residents | Approve | Approve | Approve | No | Send own |
 | Dues and reminders | Full | Full | Full | View | Own, view |
 | Reverse a payment or deposit, give a discount, cancel an invoice | Approve | Ask | Ask | No | No |
 | Check-out: deductions and refund | Approve | Prepare | Prepare | No | No |
 | Expenses | Approve | Add, approve up to a limit | Add | Ask, see own | No |
 | Budgets and money reports | Full | View | View | No | No |
 | Cash and accounts | Full, sets opening balances | Move and count | Move and count | No | No |
-| Staff salaries | Full | No | Add and pay | No | No |
+| Staff salaries | Full | No | Pay, and advances up to one salary | No | No |
+| Complaints | Full | Full | No | Full | Own |
+| Attendance, leave, visitors, mess, notices | Full | Full | No | Full | Own meals and notices |
 | Close a month | Close | View | View | No | No |
 | Inquiries | Full | Full | No | View, set status | No |
 
-Resident accounts are supported by the server, but the resident portal opens in stage 4. Owners and accountants must use an authenticator app. It is optional for others, on the My account page.
+Owners and accountants must use an authenticator app. It is optional for others, on the My account page.
 
 - **Add staff:** Users page. They replace the temporary password at their first sign-in.
+- **Give a resident a portal account:** open the resident, then "Create portal account". Only the owner can do this. The resident signs in at `/portal` and sees only their own records.
 - **Staff member lost their phone:** Users page, "Lost phone".
 - **Owner lost their phone:** use a recovery code. Without one, run `npm run setup -- --reset-authenticator USERNAME` on the server computer.
 - **Owner forgot the password:** set `ADMIN_USERNAME` and `ADMIN_PASSWORD`, then run `npm run setup`. Only that account is signed out.
@@ -93,6 +98,21 @@ Expenses are never edited or deleted. A mistake is corrected with "Reverse this 
 
 Reports show **billed** figures (invoices and bills of the month, paid or not) and **received and paid** figures (money on the day it moved) separately. Do not add them together. Each report prints on A4, saves as PDF from the print window, and downloads as CSV for Excel.
 
+## Rooms, residents and daily work
+
+1. **Rooms, once:** give each room a building, a floor and its number of beds. The bed map then shows every bed for any night. Earlier bookings were given the lowest free bed. Nobody's room changed.
+2. **New resident:** an inquiry becomes a resident with "Make resident", and the next form chooses the bed. Two people can never get the same bed for the same nights.
+3. **Moving rooms:** use "Move room" on the resident's page. The room history is kept. Check the rent yourself, because the fee plan does not change.
+4. **Check-out:** the resident's page has a guided check-out: the last day, the last fees, then the deposit.
+5. **Every day:** the daily register has night and meal attendance, staff attendance, leave and visitors. A resident on leave is not counted for meals.
+6. **Mess:** set the weekly menu once. "Meal numbers" shows how many will eat. Residents can only change meals in the portal after the owner sets the cut-off time in Settings. Kitchen stock counts quantities; its bills still go under Expenses.
+7. **Complaints:** give each one a priority and a person. "Add the bill" links a repair cost to it.
+8. **Payment proofs:** a resident sends the amount and transaction number. It counts as a payment only after staff approve it. The page warns if the same transaction number was used before.
+
+**Documents and CNIC** are encrypted on disk, and only the owner and managers can open them. Each time one is opened, it is written to the audit log. When the owner sets a number of months in Settings, the documents and CNIC of residents who left longer ago are deleted each day. Older backups still contain them until those backups are removed.
+
+The portal is in English and Urdu. The Urdu was written by a machine, so ask someone who reads Urdu well to check it first.
+
 ## Try it without touching real records
 
 Payments cannot be deleted, so practise in a separate folder. In a new PowerShell window:
@@ -109,7 +129,7 @@ Setup asks you to create a practice owner. Close that window when you finish, so
 
 The server makes one encrypted backup each day it runs, in `data/backups`, and checks that it opens and has the same totals. Daily backups are kept for 30 days, which you can change in Settings.
 
-Bill photos are encrypted in `data/files` and copied to `files` in the backup folder. Restore brings them back. They need the same `APP_KEY`.
+Photos and documents are encrypted in `data/files` and copied to `files` in the backup folder. Restore brings them back. They need the same `APP_KEY`.
 
 These are on the same disk as your records. For a second copy, add a USB drive or synced folder to `.env` and restart:
 
@@ -155,10 +175,10 @@ TRUST_PROXY=127.0.0.1
 ## Where things are
 
 - `shared/` holds the name and the permission table, used by both sides.
-- `server/modules/` has one file for each area: sign-in, users, rooms, residents, bookings, inquiries, settings, audit log, backups. `billing/` has fee plans, invoices, payments, approvals and dues. `money/` has expenses, salaries, budgets, accounts, month close and reports.
+- `server/modules/` has one file for each area: sign-in, users, rooms, residents, bookings, inquiries, documents, resident portal, settings, audit log, backups. `operations/` has complaints, the register, the mess and notices. `billing/` has fee plans, invoices, payments, approvals and dues. `money/` has expenses, salaries, budgets, accounts, month close and reports.
 - `server/lib/files.ts` checks, redraws and encrypts bill photos. It uses the `sharp` package, because redrawing a photo is the safe way to remove hidden data such as its location.
 - `server/db/migrations/` has numbered database changes. Never edit one that has been applied. Add a new one.
 - `server/cli/` has the setup, backup and restore commands.
-- `src/public/` is the website and `src/admin/` is the dashboard.
+- `src/public/` is the website and `src/admin/` is the dashboard. `src/portal/` is the resident portal, with its Urdu text in `urdu.ts`.
 
 The room photos on the public site are still stock examples, and its statements about facilities have not been confirmed by the owner. Both are due in stage 5.

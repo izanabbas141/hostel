@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../shared/api.ts';
-import { useSession } from '../AdminApp.tsx';
+import { useSession } from '../session.ts';
 import { StaticTable, type Column } from '../DataTable.tsx';
 import { Badge, depositNo, Field, FormDialog, formKey, money, PageHead, Problem, settlementNo, showDate, today, useLoad, useNotice, useUnsaved, type Values } from '../ui.tsx';
+import { MoveDialog } from './Beds.tsx';
+import { Details } from './Profile.tsx';
 import { AskOwner, invoiceColumns, METHODS, paymentColumns, Reverse, type Row } from './Billing.tsx';
 
 interface Resident extends Row { plan: Row[]; bookings: Row[] }
@@ -12,15 +14,17 @@ const KINDS = [['rent', 'Rent'], ['mess', 'Mess'], ['electricity', 'Electricity'
 const ENTRIES: Record<string, string> = { received: 'Received', reversal: 'Reversed', dues: 'Used for unpaid fees', deduction: 'Deduction', refund: 'Refunded' };
 
 export function ResidentPage() {
-  const { id } = useParams(), { can } = useSession(), { data: r, error, reload } = useLoad<Resident>(`/students/${id}`);
+  const { id } = useParams(), { can } = useSession(), { data: r, error, reload } = useLoad<Resident>(`/students/${id}`), [moving, setMoving] = useState(false), [notice, say] = useNotice();
   if (error) return <Problem retry={reload}>{error}</Problem>;
   if (!r) return <p>Loading…</p>;
-  const room = r.bookings.find((b) => b.status === 'Confirmed' && b.start <= today() && b.end > today());
+  const room = r.bookings.find((b) => b.status === 'Confirmed' && b.start <= today() && b.end > today()), next = r.bookings.find((b) => b.status === 'Confirmed' && b.end > today());
   return <>
-    <PageHead title={r.name}>{can('fees.write') && <Link className="button" to={`/payments/new?resident=${r.id}`}>Record payment</Link>}</PageHead>
-    <p className="page-note">{r.phone}{r.email && `, ${r.email}`}. {room ? `In ${room.unit_name} until ${showDate(room.end)}.` : 'Not in a room today.'} {r.notes}</p>
+    <PageHead title={r.name}>{can('students.write') && next && <button type="button" className="quiet" onClick={() => setMoving(true)}>Move room</button>}{can('students.write') && !next && <Link className="button quiet" to={`/bookings?resident=${r.id}`}>Add booking</Link>}{(can('students.write') || can('fees.write')) && next && <Link className="button quiet" to={`/residents/${r.id}/checkout`}>Check-out</Link>}{can('fees.write') && <Link className="button" to={`/payments/new?resident=${r.id}`}>Record payment</Link>}</PageHead>
+    <p className="page-note">{r.phone}{r.email && `, ${r.email}`}. {room ? `In ${room.unit_name}${room.bed ? `, bed ${room.bed},` : ''} until ${showDate(room.end)}.` : 'Not in a room today.'} {r.notes}</p>{notice}
     {can('fees.read') && <Money r={r} room={room} reload={reload} />}
-    <section className="panel"><h2>Room history</h2>{r.bookings.length ? <ul className="plain">{r.bookings.map((b) => <li key={b.id}>{b.unit_name}, {showDate(b.start)} to {showDate(b.end)} <Badge>{b.status}</Badge></li>)}</ul> : <p>No bookings yet.</p>}</section>
+    <section className="panel"><h2>Room history</h2>{r.bookings.length ? <ul className="plain">{r.bookings.map((b) => <li key={b.id}>{b.unit_name}{b.bed && `, bed ${b.bed}`}, {showDate(b.start)} to {showDate(b.end)} <Badge>{b.status}</Badge></li>)}</ul> : <p>No bookings yet.</p>}</section>
+    <Details r={r} reload={reload} />
+    {moving && next && <MoveDialog booking={next as Row & { start: string }} name={r.name} onClose={() => setMoving(false)} onDone={(t) => { say(t); reload(); }} />}
   </>;
 }
 
@@ -93,7 +97,7 @@ export function Settle() {
       <section className="panel"><h2>What happens</h2><table className="sums"><tbody>{line('Deposit held', p.deposit)}{p.credit > 0 && line('Credit from earlier payments', p.credit)}{line('Unpaid fees taken from the deposit', -p.dues)}{line('Deductions', -taken)}{line('Refund to the resident', refund, true)}{p.still_due > 0 && line('Fees still unpaid after this', p.still_due)}</tbody></table>
         <div className="fields spaced"><Field spec={{ name: 'method', label: 'Refund paid by', type: 'select', options: METHODS }} value={v.method} onChange={set('method')} />{owner && <Field spec={{ name: 'date', label: 'Date', type: 'date' }} value={v.date} onChange={set('date')} />}<Field spec={{ name: 'reference', label: 'Reference', optional: true }} value={v.reference} onChange={set('reference')} /><Field spec={{ name: 'reason', label: 'Reason', help: 'For example, end of stay.' }} value={v.reason} onChange={set('reason')} /></div>
         {taken > left && <Problem>The deductions are more than the deposit that is left.</Problem>}</section>
-      <p className="page-note">{owner ? 'Check every amount with the resident. A settlement cannot be changed after it is saved.' : 'Nothing is final until the owner approves. If a payment or charge is added before then, prepare the check-out again.'} It does not end the booking, so also mark that Completed.</p>
+      <p className="page-note">{owner ? 'Check every amount with the resident. A settlement cannot be changed after it is saved.' : 'Nothing is final until the owner approves. If a payment or charge is added before then, prepare the check-out again.'} It does not end the booking. The check-out page does that.</p>
       <div className="actions"><button disabled={busy || taken > left || !v.reason.trim()}>{busy ? 'Saving…' : owner ? `Save and refund ${money(refund)}` : 'Send to the owner for approval'}</button><Link to={`/residents/${id}`}>Go back</Link></div>
     </form></>;
 }
