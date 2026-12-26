@@ -1,7 +1,7 @@
 {
   "name": "vip-cheema-hostels-flats",
   "private": true,
-  "version": "2.0.0-stage.6",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "node server/dev.mjs",
