@@ -5,6 +5,7 @@ import { addDays, today } from '../lib/dates.ts';
 import { countUnbilled, overdueBefore } from './billing/core.ts';
 import { budgetMonth } from './money/budgets.ts';
 import { billsDue, waitingFor } from './money/expenses.ts';
+import { lowStock } from './operations/mess.ts';
 import { OCCUPIED } from './units.ts';
 
 export const dashboardRoutes: Module = (app, { db, config }) => {
@@ -26,6 +27,10 @@ export const dashboardRoutes: Module = (app, { db, config }) => {
       ...(can(role, 'budgets.read') ? { spending: budgetMonth(db, month).filter((c) => c.spent || c.budget).sort((a, b) => b.spent - a.spent) } : {}),
       ...(can(role, 'expenses.read') ? { billsDue: billsDue(db) } : {}),
       ...(can(role, 'expenses.approve') ? { expensesWaiting: waitingFor(db, req.user!) } : {}),
+      ...(can(role, 'fees.write') ? { proofsWaiting: db.one<{ n: number }>("SELECT count(*) n FROM payment_proofs WHERE status='Waiting'")!.n } : {}),
+      ...(can(role, 'complaints.manage') ? { complaints: db.one<Row>("SELECT count(*) open,coalesce(sum(priority='Urgent'),0) urgent FROM complaints WHERE status!='Resolved'"), lowStock: lowStock(db), absent: db.one<Row>("SELECT count(*) n,day FROM attendance WHERE roll='Night' AND status='Absent' AND day=(SELECT max(day) FROM attendance WHERE roll='Night') AND day>=?", addDays(now, -1)),
+        visits: db.all("SELECT id,json_extract(details,'$.name') name,visit_on FROM inquiries WHERE status='Visit' AND visit_on<=? ORDER BY visit_on LIMIT 10", now) } : {}),
+      withoutBed: db.one<{ n: number }>("SELECT count(*) n FROM bookings WHERE status='Confirmed' AND start<=? AND end>? AND bed_id IS NULL", now, now)!.n,
       leavingSoon: db.all(`SELECT b.id,s.name student_name,u.name unit_name,b.end FROM bookings b JOIN students s ON s.id=b.student_id JOIN units u ON u.id=b.unit_id
         WHERE b.status='Confirmed' AND b.end BETWEEN ? AND ? ORDER BY b.end LIMIT 10`, now, addDays(now, 7)),
       notEnded: db.one<{ n: number }>("SELECT count(*) n FROM bookings WHERE status='Confirmed' AND end<?", now)!.n,

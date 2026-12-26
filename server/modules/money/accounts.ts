@@ -10,12 +10,12 @@ import { countUnbilled, now } from '../billing/core.ts';
 import { above, key, method, past, person } from '../billing/payments.ts';
 import { balanceBefore, closedThrough, figures, sentBefore } from './core.ts';
 
-const SALARY = "source='expense' AND source_id IN (SELECT id FROM expenses WHERE staff_id IS NOT NULL)";
+const SALARY = "(source='advance' OR (source='expense' AND source_id IN (SELECT id FROM expenses WHERE staff_id IS NOT NULL)))";
 /** For people who may not see salaries: one salary total for each day and account. */
 const HIDDEN = `SELECT day,method,kind,amount,source,source_id FROM money_moves WHERE NOT (${SALARY}) UNION ALL SELECT day,method,'salaries',sum(amount),'salaries',0 FROM money_moves WHERE ${SALARY} GROUP BY day,method`;
 
 const DETAIL: Record<string, string> = {
-  expense: 'SELECT description d FROM expenses WHERE id=?', transfer: 'SELECT note d FROM transfers WHERE id=?', count: 'SELECT reason d FROM cash_counts WHERE id=?',
+  expense: 'SELECT description d FROM expenses WHERE id=?', advance: 'SELECT s.name d FROM staff_advances a JOIN staff s ON s.id=a.staff_id WHERE a.id=?', transfer: 'SELECT note d FROM transfers WHERE id=?', count: 'SELECT reason d FROM cash_counts WHERE id=?',
   payment: 'SELECT s.name d FROM payments p JOIN students s ON s.id=p.student_id WHERE p.id=?', deposit: 'SELECT s.name d FROM deposit_entries e JOIN students s ON s.id=e.student_id WHERE e.id=?',
 };
 

@@ -34,8 +34,17 @@ const MATRIX = {
   'accounts.read': ['owner', 'manager', 'accountant'],
   'accounts.write': ['owner', 'manager', 'accountant'],
   'months.close': ['owner'],
-  /** A resident's own invoices and receipts. */
+  /** Names, jobs and duties. Salaries have their own permission. */
+  'staff.read': ['owner', 'manager', 'accountant', 'warden'],
+  /** Identity documents and full CNIC numbers. */
+  'documents.manage': ['owner', 'manager'],
+  'complaints.manage': ['owner', 'manager', 'warden'],
+  'register.manage': ['owner', 'manager', 'warden'],
+  'mess.manage': ['owner', 'manager', 'warden'],
+  'notices.manage': ['owner', 'manager', 'warden'],
+  /** A resident's own records. The resident always comes from the session. */
   'own.read': ['resident'],
+  'own.write': ['resident'],
   'inquiries.read': ['owner', 'manager', 'warden'],
   'inquiries.write': ['owner', 'manager', 'warden'],
 } as const satisfies Record<string, readonly Role[]>;

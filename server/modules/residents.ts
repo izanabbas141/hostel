@@ -4,6 +4,7 @@ import type { Row } from '../db/connection.ts';
 import { actorOf, audit } from '../lib/audit.ts';
 import { today } from '../lib/dates.ts';
 import { can } from '../../shared/permissions.ts';
+import { profileOf } from './profiles.ts';
 import { planOf } from './billing/plans.ts';
 import { fail } from '../lib/errors.ts';
 import { idOf, list, listQuery, optionalText, parse, text } from '../lib/input.ts';
@@ -24,8 +25,8 @@ export const residentRoutes: Module = (app, { db }) => {
   app.get('/api/students/:id', { config: { access: 'students.read' } }, (req) => {
     const id = idOf(req.params), resident = find(id);
     return {
-      ...resident, plan: can(req.user!.role, 'fees.read') ? planOf(db, id) : [],
-      bookings: db.all('SELECT b.*,u.name unit_name,u.rent unit_rent FROM bookings b JOIN units u ON u.id=b.unit_id WHERE b.student_id=? ORDER BY b.start DESC', id),
+      ...resident, ...profileOf(db, id), documents: can(req.user!.role, 'documents.manage') ? db.all("SELECT id,label,added_name,added_at FROM uploads WHERE student_id=? AND area='document' ORDER BY id", id) : [], plan: can(req.user!.role, 'fees.read') ? planOf(db, id) : [],
+      bookings: db.all('SELECT b.*,u.name unit_name,u.rent unit_rent,u.building,u.floor,d.number bed FROM bookings b JOIN units u ON u.id=b.unit_id LEFT JOIN beds d ON d.id=b.bed_id WHERE b.student_id=? ORDER BY b.start DESC', id),
     };
   });
 

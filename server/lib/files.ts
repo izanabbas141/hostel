@@ -1,5 +1,5 @@
-/** Bill photos: checked, re-encoded, encrypted, and kept outside the website's folder. */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+/** Photos of bills, documents, complaints and payment proofs: checked, re-encoded, encrypted, and kept outside the website's folder. */
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
 import type { Config } from '../config.ts';
@@ -32,11 +32,17 @@ export function readImage(config: Config, name: string) {
   return open(subkey(config.appKey, 'files'), readFileSync(file));
 }
 
+/** Removes a document everywhere it was copied, so that deleting it means it is gone. */
+export function deleteStored(config: Config, name: string) {
+  for (const dir of [config.dataDir, config.backupDir, ...(config.offsiteDir ? [config.offsiteDir] : [])]) rmSync(path(filesDir(dir), name), { force: true });
+}
+
 /** Copies photos that the other folder does not have yet. They never change, so each is copied once. */
 export function copyFiles(db: Db, from: string, to: string) {
   if (!hasTable(db, 'files')) return { copied: 0, missing: 0 };
+  const source = hasTable(db, 'uploads') ? 'stored_files' : 'files';
   let copied = 0, missing = 0;
-  for (const { name } of db.all<{ name: string }>('SELECT name FROM files')) {
+  for (const { name } of db.all<{ name: string }>(`SELECT name FROM ${source}`)) {
     const target = path(to, name);
     if (existsSync(target)) continue;
     if (!existsSync(path(from, name))) { missing++; continue; }

@@ -39,14 +39,14 @@ function income(db: Db, range: Range): Report {
   };
 }
 
-const FLOWS: [string, string][] = [['fees', 'Fees received, less reversals'], ['refunds', 'Credit returned to residents'], ['deposits', 'Security deposits, received less returned'], ['expenses', 'Bills and salaries paid'], ['transfers', 'Moved between accounts'], ['counts', 'Cash count differences']];
+const FLOWS: [string, string][] = [['fees', 'Fees received, less reversals'], ['refunds', 'Credit returned to residents'], ['deposits', 'Security deposits, received less returned'], ['expenses', 'Bills and salaries paid'], ['advances', 'Staff advances, given less taken back'], ['transfers', 'Moved between accounts'], ['counts', 'Cash count differences']];
 function cashFlow(db: Db, r: Range): Report {
   const moved = db.all<{ method: string; kind: string; n: number }>('SELECT method,kind,sum(amount) n FROM money_moves WHERE day BETWEEN ? AND ? GROUP BY method,kind', r.from, r.to);
   const line = (label: string, value: (m: string) => number): Row => { const row: Row = { label, total: 0 }; for (const m of METHODS) { row[m] = value(m); row.total += row[m]; } return row; };
   const start = line('Balance at the start', (m) => balanceBefore(db, m, r.from)), flows = FLOWS.map(([kind, label]) => line(label, (m) => moved.find((x) => x.method === m && x.kind === kind)?.n ?? 0)).filter((x) => METHODS.some((m) => x[m]));
   const unset = db.all<{ method: string }>('SELECT method FROM money_accounts WHERE opening IS NULL').map((a) => a.method);
   return {
-    title: 'Cash flow by account', ...r, notes: ['Money received and paid, on the day it moved. Security deposits change the balance but are not income.', ...(unset.length ? [`No opening balance is set for ${unset.join(', ')}, so those balances only add up the recorded entries.`] : [])],
+    title: 'Cash flow by account', ...r, notes: ['Money received and paid, on the day it moved. Security deposits and staff advances change the balance but are not income or spending.', ...(unset.length ? [`No opening balance is set for ${unset.join(', ')}, so those balances only add up the recorded entries.`] : [])],
     sections: [{ title: 'Accounts', columns: [col('label', 'Entry'), ...METHODS.map((m) => col(m, m, 'money')), col('total', 'All accounts', 'money')], rows: [start, ...flows, line('Change in the period', (m) => flows.reduce((n, f) => n + f[m], 0))], total: line('Balance at the end', (m) => balanceBefore(db, m, addDays(r.to, 1))) }],
   };
 }

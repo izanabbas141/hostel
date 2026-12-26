@@ -5,6 +5,7 @@ import { pendingMigrations } from './db/migrate.ts';
 import { dailyBackup } from './lib/backup.ts';
 import { sweepLimits } from './lib/limits.ts';
 import { takeLock } from './lib/lock.ts';
+import { deleteOldDocuments } from './modules/uploads.ts';
 import { sweepSessions } from './modules/auth/sessions.ts';
 
 try {
@@ -22,6 +23,10 @@ try {
       const made = dailyBackup(db, config);
       if (made) console.log(`Daily backup saved: ${made.file}${made.offsite === 'not set' ? ' (no off-server copy is set up)' : made.offsite === 'failed' ? ` (off-server copy failed: ${made.error})` : ''}`);
     } catch (e) { console.error('Daily backup failed:', (e as Error).message); }
+    try {
+      const people = deleteOldDocuments(db, config);
+      if (people) console.log(`Deleted old documents of ${people} former residents, as set by the owner.`);
+    } catch (e) { console.error('Deleting old documents failed:', (e as Error).message); }
   };
   setTimeout(backup, 5000).unref();
   setInterval(backup, 3_600_000).unref();

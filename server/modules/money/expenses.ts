@@ -99,7 +99,7 @@ export const expenseRoutes: Module = (app, { db, config }) => {
   const body = z.object({
     spent_on: past, due_date: day.nullish(), vendor: optionalText(120), description: text(200), notes: optionalText(1000), request_key: key,
     lines: z.array(z.object({ category_id: whole(1), amount: above, note: optionalText(120) })).min(1, 'Add at least one amount.').max(20, 'Use at most 20 parts.'),
-    paid: z.object({ method, date: past, reference: optionalText(200) }).nullish(), recurring_id: whole(1).nullish(), recurring_month: month.nullish(),
+    paid: z.object({ method, date: past, reference: optionalText(200) }).nullish(), recurring_id: whole(1).nullish(), recurring_month: month.nullish(), complaint_id: whole(1).nullish(),
   });
   /** The owner's own expense is approved at once. Everyone else's waits. */
   app.post('/api/expenses', ask, (req, reply) => {
@@ -118,6 +118,10 @@ export const expenseRoutes: Module = (app, { db, config }) => {
         if (db.one("SELECT 1 x FROM expenses WHERE recurring_id=? AND recurring_month=? AND status!='Rejected' AND reversed=0 AND reverses_id IS NULL", b.recurring_id, b.recurring_month!)) fail('This month\'s bill was already entered.', 409, 'duplicate');
       }
       const id = enterExpense(db, { ...b, vendor_id: vendorId(db, b.vendor), pay: b.paid ? { method: b.paid.method, on: b.paid.date, reference: b.paid.reference } : null, key: b.request_key }, by);
+      if (b.complaint_id) {
+        if (!can(req.user!.role, 'complaints.manage') || !db.one('SELECT 1 x FROM complaints WHERE id=?', b.complaint_id)) fail('Choose an existing complaint.');
+        db.run('INSERT INTO complaint_costs(expense_id,complaint_id) VALUES(?,?)', id, b.complaint_id);
+      }
       audit(db, actorOf(req), 'create', 'expense', id, null, { description: b.description, vendor: b.vendor, date: b.spent_on, total, paid_by: b.paid?.method });
       if (req.user!.role === 'owner') decide(req, id, true, 'Entered by the owner');
       return id;

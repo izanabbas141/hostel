@@ -1,5 +1,7 @@
 /** Today's date in Pakistan, as YYYY-MM-DD. */
 export const today = (now = new Date()) => now.toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
+/** The time in Pakistan, as HH:MM. */
+export const clock = (now = new Date()) => now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit' });
 export const isDate = (v: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v;
 export const addDays = (date: string, days: number) =>

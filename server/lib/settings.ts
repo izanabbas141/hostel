@@ -20,6 +20,12 @@ export const SETTINGS = {
   'fees.rounding': { schema: z.union([z.literal(1), z.literal(5), z.literal(10), z.literal(50), z.literal(100)], 'Choose a rounding step.'), initial: null, isPublic: false },
   /** The largest bill, in paisa, that a manager may approve for someone else. */
   'expenses.manager_limit': { schema: z.number('Enter an amount.').int().min(1, 'Enter an amount above zero.').max(1_000_000_000, 'This amount is too large.'), initial: null, isPublic: false },
+  /** Shown to signed-in residents: account titles and numbers. */
+  'fees.how_to_pay': { schema: text(600), initial: null, isPublic: false },
+  /** On the day before the meal, Pakistan time. */
+  'mess.cutoff': { schema: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Enter a time such as 20:00.'), initial: null, isPublic: false },
+  /** Months after a resident leaves. Unset means documents are kept until someone deletes them. */
+  'residents.keep_documents_months': { schema: z.number('Enter a number of months.').int().min(1, 'Enter 1 month or more.').max(120, 'Enter 120 months or less.'), initial: null, isPublic: false },
   'print.thermal_mm': { schema: z.union([z.literal(58), z.literal(80)], 'Choose a paper width.'), initial: 80 as number, isPublic: false },
   'security.idle_minutes': { schema: z.number().int().min(5).max(480), initial: 30, isPublic: false },
   'backup.keep_days': { schema: z.number().int().min(7).max(3650), initial: 30, isPublic: false },
