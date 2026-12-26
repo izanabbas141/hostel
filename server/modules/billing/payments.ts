@@ -5,14 +5,14 @@ import type { Db, Row } from '../../db/connection.ts';
 import { actorOf, audit } from '../../lib/audit.ts';
 import { today } from '../../lib/dates.ts';
 import { fail } from '../../lib/errors.ts';
-import { day, idOf, list, listQuery, optionalText, parse, rupees, text, whole } from '../../lib/input.ts';
-import { account, addDeposit, addPayment, applyCredit, creditOf, depositOf, dueOf, METHODS, now, refundCredit, type Person } from './core.ts';
+import { day, idOf, list, listQuery, optionalText, parse, rupees, whole } from '../../lib/input.ts';
+import { account, addDeposit, addPayment, depositOf, METHODS, type Person } from './core.ts';
 
 export const person = (req: FastifyRequest): Person => ({ id: req.user!.id, name: req.user!.display_name || req.user!.username });
-const past = day.refine((d) => d <= today(), 'This date is in the future.');
-const above = rupees.refine((n) => n > 0, 'Enter an amount above zero.');
-const key = z.string('This form is out of date. Open it again.').regex(/^[\w-]{16,64}$/, 'This form is out of date. Open it again.');
-const method = z.enum(METHODS, 'Choose how it was paid.');
+export const past = day.refine((d) => d <= today(), 'This date is in the future.');
+export const above = rupees.refine((n) => n > 0, 'Enter an amount above zero.');
+export const key = z.string('This form is out of date. Open it again.').regex(/^[\w-]{16,64}$/, 'This form is out of date. Open it again.');
+export const method = z.enum(METHODS, 'Choose how it was paid.');
 
 export function paymentDetail(db: Db, id: number, studentId: number | null = null) {
   const p = db.one<Row>(`SELECT p.id,p.receipt_no,p.student_id,p.kind,p.amount,p.paid_on,p.method,p.reference,p.received_name,p.reason,p.reverses_id,p.created_at,s.name student_name,
@@ -29,7 +29,7 @@ export const paymentRoutes: Module = (app, { db }) => {
   const read = { config: { access: 'fees.read' } } as const, write = { config: { access: 'fees.write' } } as const;
   const student = (id: number) => db.one<Row>('SELECT * FROM students WHERE id=?', id) ?? fail('Choose an existing resident.');
   /** Returns the earlier record when the same form is sent twice, and refuses a key reused for something else. */
-  const repeated = (table: 'payments' | 'deposit_entries' | 'settlements', k: string, same: (row: Row) => boolean) => {
+  const repeated = (table: 'payments' | 'deposit_entries', k: string, same: (row: Row) => boolean) => {
     const row = db.one<Row>(`SELECT * FROM ${table} WHERE request_key=?`, k);
     if (row && !same(row)) fail('This form was already used for a different entry. Open it again.', 409, 'duplicate');
     return row;
@@ -68,7 +68,8 @@ export const paymentRoutes: Module = (app, { db }) => {
     const id = idOf(req.params);
     student(id);
     return { ...account(db, id), deposits: db.all('SELECT d.*,EXISTS(SELECT 1 FROM deposit_entries r WHERE r.reverses_id=d.id) reversed FROM deposit_entries d WHERE student_id=? ORDER BY id DESC', id),
-      settlements: db.all('SELECT * FROM settlements WHERE student_id=? ORDER BY id DESC', id) };
+      settlements: db.all('SELECT * FROM settlements WHERE student_id=? ORDER BY id DESC', id),
+      checkout: db.one("SELECT c.refund,c.prepared_name FROM checkouts c JOIN approvals a ON a.type='check_out' AND a.subject_id=c.id WHERE c.student_id=? AND a.status='Pending'", id) ?? null };
   });
 
   app.post('/api/deposits', write, (req, reply) => {
@@ -88,46 +89,8 @@ export const paymentRoutes: Module = (app, { db }) => {
     return { ...d, held: depositOf(db, d.student_id), today: today() };
   });
 
-  /** Check-out money: dues come out of credit and the deposit, then deductions, and the rest is refunded. */
-  const settlementBody = z.object({
-    date: past, method, reference: optionalText(200), request_key: key,
-    deductions: z.array(z.object({ label: text(80), amount: above })).max(20).default([]),
-  });
-  const plan = (studentId: number, deductions: number) => {
-    const deposit = depositOf(db, studentId), credit = creditOf(db, studentId), due = dueOf(db, studentId), fromDeposit = Math.min(due, deposit);
-    return { deposit, credit, due, from_deposit: fromDeposit, deductions, refund: deposit - fromDeposit - deductions + credit, still_due: due - fromDeposit };
-  };
-  app.get('/api/students/:id/settlement', read, (req) => { const id = idOf(req.params); student(id); return plan(id, 0); });
-  app.post('/api/students/:id/settlement', write, (req, reply) => {
-    const studentId = idOf(req.params), b = parse(settlementBody, req.body), by = person(req), taken = b.deductions.reduce((n, d) => n + d.amount, 0);
-    const id = db.tx(() => {
-      const old = repeated('settlements', b.request_key, (r) => r.student_id === studentId && r.deductions === taken);
-      if (old) return old.id as number;
-      student(studentId);
-      if (db.one("SELECT 1 x FROM invoices WHERE student_id=? AND state='Draft'", studentId)) fail('Issue or discard this resident\'s draft invoices first.');
-      if (db.one("SELECT 1 x FROM approvals WHERE student_id=? AND status='Pending'", studentId)) fail('An approval is still waiting for this resident. The owner must decide it first.');
-      applyCredit(db, studentId);
-      const p = plan(studentId, taken);
-      if (!p.deposit && !p.credit) fail('This resident has no deposit or credit to settle.');
-      if (taken > p.deposit - p.from_deposit) fail('The deductions are more than the deposit that is left after unpaid fees.');
-      const s = db.run('INSERT INTO settlements(student_id,settled_on,deposit,credit,dues,deductions,refund,still_due,method,reference,recorded_by,recorded_name,request_key,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-        studentId, b.date, p.deposit, p.credit, p.from_deposit, taken, p.refund, p.still_due, b.method, b.reference, by.id, by.name, b.request_key, now());
-      const entry = { student_id: studentId, date: b.date, settlement_id: s.id };
-      if (p.from_deposit) {
-        addDeposit(db, { ...entry, kind: 'dues', amount: -p.from_deposit, reason: 'Unpaid fees' }, by);
-        addPayment(db, { student_id: studentId, amount: p.from_deposit, date: b.date, method: 'Deposit', reference: `Settlement ${s.id}`, key: null }, by);
-      }
-      for (const d of b.deductions) addDeposit(db, { ...entry, kind: 'deduction', amount: -d.amount, reason: d.label }, by);
-      const back = p.deposit - p.from_deposit - taken;
-      if (back) addDeposit(db, { ...entry, kind: 'refund', amount: -back, method: b.method, reference: b.reference }, by);
-      if (p.credit) refundCredit(db, studentId, p.credit, b.date, b.method, b.reference, `Credit returned, settlement ${s.id}`, by);
-      audit(db, actorOf(req), 'create', 'settlement', s.id, null, { resident: studentId, ...p });
-      return s.id;
-    });
-    return reply.code(201).send({ ok: true, id });
-  });
   app.get('/api/settlements/:id', read, (req) => {
-    const id = idOf(req.params), s = db.one<Row>('SELECT t.*,s.name student_name FROM settlements t JOIN students s ON s.id=t.student_id WHERE t.id=?', id) ?? fail('Record not found', 404, 'not_found');
+    const id = idOf(req.params), s = db.one<Row>('SELECT t.*,s.name student_name,c.prepared_name FROM settlements t JOIN students s ON s.id=t.student_id LEFT JOIN checkouts c ON c.id=t.checkout_id WHERE t.id=?', id) ?? fail('Record not found', 404, 'not_found');
     return { ...s, entries: db.all('SELECT kind,amount,reason FROM deposit_entries WHERE settlement_id=? ORDER BY id', id) };
   });
 };

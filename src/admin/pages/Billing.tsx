@@ -216,20 +216,27 @@ function Reminder({ id, onClose }: { id: number; onClose: () => void }) {
         {data.whatsapp && <a className="button" target="_blank" rel="noopener noreferrer" href={`https://wa.me/${data.whatsapp}?text=${encodeURIComponent(text)}`}>Open in WhatsApp</a>}</div></>}</>}</Dialog>;
 }
 
-const ASKS: Record<string, string> = { reverse_payment: 'Reverse payment', reverse_deposit: 'Reverse deposit', discount: 'Discount', cancel_invoice: 'Cancel invoice' };
+const ASKS: Record<string, string> = { reverse_payment: 'Reverse payment', reverse_deposit: 'Reverse deposit', discount: 'Discount', cancel_invoice: 'Cancel invoice', check_out: 'Check-out' };
+/** The figures exactly as staff prepared them. */
+function CheckoutSums({ c }: { c: Values }) {
+  const rows: [string, number, boolean?][] = [['Deposit held', c.deposit], ...(c.credit ? [['Credit', c.credit] as [string, number]] : []), ...(c.dues ? [['Unpaid fees', -c.dues] as [string, number]] : []),
+    ...c.items.map((d: Values) => [`Deduction: ${d.label}`, -d.amount] as [string, number]), ['Refund to the resident', c.refund, true], ...(c.still_due ? [['Fees still unpaid', c.still_due] as [string, number]] : [])];
+  return <><table className="sums"><tbody>{rows.map(([label, amount, total], i) => <tr key={i} className={total ? 'total' : ''}><th scope="row">{label}</th><td className="money">{money(amount)}</td></tr>)}</tbody></table><p>Refund by {c.method}{c.reference && `, ${c.reference}`}.</p></>;
+}
 export function Approvals() {
-  const { can } = useSession(), owner = can('approvals.decide'), [deciding, setDeciding] = useState<{ row: Row; approve: boolean } | null>(null), [turn, setTurn] = useState(0), [notice, say] = useNotice();
+  const { can } = useSession(), owner = can('approvals.decide'), go = useNavigate(), [deciding, setDeciding] = useState<{ row: Row; approve: boolean } | null>(null), [turn, setTurn] = useState(0), [notice, say] = useNotice();
+  const parts: Values | null = deciding?.row.checkout ? JSON.parse(deciding.row.checkout) : null;
   const columns = useMemo<Column<Row>[]>(() => [
-    { id: 'what', header: 'Request', cell: (a) => <><strong>{ASKS[a.type]} {a.subject}</strong><br />{a.student_name}</> }, { id: 'amount', header: 'Amount', money: true, cell: (a) => money(a.amount) }, { id: 'reason', header: 'Reason', cell: (a) => a.reason },
+    { id: 'what', header: 'Request', cell: (a) => <><strong>{ASKS[a.type]} {a.subject}</strong><br />{a.student_name}{a.settlement_id && <><br /><Link to={`/print/settlement/${a.settlement_id}`}>Settlement slip</Link></>}</> }, { id: 'amount', header: 'Amount', money: true, cell: (a) => <>{money(a.amount)}{a.checkout && <><br /><small>refund</small></>}</> }, { id: 'reason', header: 'Reason', cell: (a) => a.reason },
     { id: 'by', header: 'Asked by', sort: 'at', cell: (a) => <>{a.requested_name}<br /><small>{showTime(a.requested_at)}</small></> },
     { id: 'status', header: 'Status', cell: (a) => (a.status === 'Pending' ? owner ? <div className="actions"><button type="button" onClick={() => setDeciding({ row: a, approve: true })}>Approve</button><button type="button" className="quiet" onClick={() => setDeciding({ row: a, approve: false })}>Reject</button></div> : <Badge>Waiting</Badge>
       : <><Badge>{a.status}</Badge><br /><small>{a.decided_name}{a.note && `: ${a.note}`}</small></>) },
   ], [owner]);
   return <>
-    <PageHead title="Approvals" />{notice}<p className="page-note">{owner ? 'Reversals, discounts and cancellations that staff have asked for.' : 'The owner decides reversals, discounts and cancellations.'}</p>
+    <PageHead title="Approvals" />{notice}<p className="page-note">{owner ? 'Reversals, discounts, cancellations and check-outs that staff have asked for.' : 'The owner decides reversals, discounts, cancellations and check-outs.'}</p>
     <DataTable<Row> endpoint="/approvals" name="Approvals" columns={columns} empty="No requests yet." refresh={turn} filters={[{ name: 'status', label: 'Status', options: [['Pending', 'Waiting'], ['Approved', 'Approved'], ['Rejected', 'Rejected']] }]} />
     {deciding && <FormDialog title={`${deciding.approve ? 'Approve' : 'Reject'}: ${ASKS[deciding.row.type]!.toLowerCase()} ${deciding.row.subject}`} submit={deciding.approve ? 'Approve' : 'Reject'} onClose={() => setDeciding(null)} initial={{ note: '' }}
-      fields={[{ name: 'note', label: deciding.approve ? 'Note' : 'Why not?', type: 'textarea', optional: deciding.approve }]} note={`${deciding.row.student_name}, ${money(deciding.row.amount)}. ${deciding.row.reason}`}
-      onSave={async (v) => { await api(`/approvals/${deciding.row.id}/decision`, 'POST', { approve: deciding.approve, note: v.note }); say(deciding.approve ? 'Approved.' : 'Rejected.'); setTurn((n) => n + 1); }} />}
+      fields={[{ name: 'note', label: deciding.approve ? 'Note' : 'Why not?', type: 'textarea', optional: deciding.approve }]} note={<><p>{deciding.row.student_name}, asked by {deciding.row.requested_name}. {deciding.row.reason}</p>{parts ? <><CheckoutSums c={parts} />{deciding.approve && <p>Approving makes this final. It cannot be undone.</p>}</> : <p>{money(deciding.row.amount)}</p>}</>}
+      onSave={async (v) => { const r = await api<{ settlement_id: number | null }>(`/approvals/${deciding.row.id}/decision`, 'POST', { approve: deciding.approve, note: v.note }); if (r.settlement_id) { go(`/print/settlement/${r.settlement_id}`); return; } say(deciding.approve ? 'Approved.' : 'Rejected.'); setTurn((n) => n + 1); }} />}
   </>;
 }

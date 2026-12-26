@@ -41,6 +41,7 @@ The server checks every request. Hiding a button is only a convenience.
 | Fee plans, invoices, payments, deposits | Full | Full | Full | No | Own, view |
 | Dues and reminders | Full | Full | Full | View | Own, view |
 | Reverse a payment or deposit, give a discount, cancel an invoice | Approve | Ask | Ask | No | No |
+| Check-out: deductions and refund | Approve | Prepare | Prepare | No | No |
 | Inquiries | Full | Full | No | View, set status | No |
 
 Resident accounts are supported by the server, but the resident portal opens in stage 4. Owners and accountants must use an authenticator app. It is optional for others, on the My account page.
@@ -64,13 +65,25 @@ Remove-Item Env:ADMIN_USERNAME, Env:ADMIN_PASSWORD
 3. **Every month:** Invoices, "Create monthly invoices". Check the preview, then issue. It covers residents with a confirmed booking in that month. Running it twice does not make a second invoice.
 4. **When money arrives:** "Record payment". It pays the oldest invoice first, unless you start from one invoice. Anything extra is kept as credit and used on the next invoice.
 5. **Following up:** Dues shows who owes and for how long. A reminder opens in WhatsApp in English, Urdu or Roman Urdu, and you send it yourself.
-6. **Check-out:** "Settle at check-out" on the resident's page takes unpaid fees and deductions from the deposit and prints a slip. It cannot be undone.
+6. **Check-out:** a manager or accountant chooses "Prepare check-out" on the resident's page. Nothing moves until the owner approves the deductions and refund on the Approvals page. If the account changes first, it must be prepared again. The owner can also settle directly, with a reason. A final settlement cannot be undone.
 
 Payments are never edited or deleted. A mistake is corrected with a linked reversal and a reason, and receipt numbers have no gaps. Deposits are the resident's own money and are never counted as fees.
 
 Receipts and invoices print on A4 or thermal paper (58 or 80 mm). To get a PDF, choose "Save as PDF" in the print window.
 
 Upgrading from version 1 turns each monthly fee into one invoice and, if something was received, one payment marked "Imported". Their due and payment dates show as not recorded, because version 1 did not keep them. The old table is kept, read-only, as `fees_v1`.
+
+## Try it without touching real records
+
+Payments cannot be deleted, so practise in a separate folder. In a new PowerShell window:
+
+```powershell
+$env:DATA_DIR="data-test"
+npm run setup
+npm run dev
+```
+
+Setup asks you to create a practice owner. Close that window when you finish, so the next one uses your real `data` folder again. You can delete `data-test` at any time.
 
 ## Backups
 

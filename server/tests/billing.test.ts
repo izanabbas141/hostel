@@ -156,26 +156,111 @@ test('staff ask, the owner decides, and nobody else can', async () => {
   assert.equal((await accountant.call(`/students/${r.id}/account`)).due, 0);
 });
 
-test('check-out: dues and damage come out of the deposit, and the rest is refunded', async () => {
-  const r = await resident('Leaving', [{ kind: 'rent', amount: 3000 }]);
+/** Leaves with a deposit of 10,000 and unpaid rent of 3,000. */
+async function leaver(name: string) {
+  const r = await resident(name, [{ kind: 'rent', amount: 3000 }]);
   await run(accountant);
   await accountant.call('/deposits', 'POST', { student_id: r.id, amount: 10000, date: today(), method: 'Cash', request_key: key() }, 201);
-  const body = { date: today(), method: 'Cash', request_key: key(), deductions: [{ label: 'Broken chair', amount: 1500 }] };
-  await accountant.call(`/students/${r.id}/settlement`, 'POST', { ...body, deductions: [{ label: 'Too much', amount: 7000.01 }] }, 400);
-  const first = await accountant.call(`/students/${r.id}/settlement`, 'POST', body, 201), again = await accountant.call(`/students/${r.id}/settlement`, 'POST', body, 201);
-  assert.equal(first.id, again.id);
-  const slip = await accountant.call(`/settlements/${first.id}`);
-  assert.deepEqual([slip.deposit, slip.dues, slip.deductions, slip.refund, slip.still_due], [1000000, 300000, 150000, 550000, 0]);
-  assert.deepEqual(await accountant.call(`/students/${r.id}/account`).then((a) => [a.due, a.credit, a.deposit]), [0, 0, 0]);
-  assert.equal((await invoiceFor(r.id)).status, 'Paid');
-  const [fromDeposit] = (await accountant.call(`/payments?student=${r.id}`)).items;
-  await owner.call('/approvals', 'POST', { type: 'reverse_payment', subject_id: fromDeposit.id, reason: 'x' }, 400);
+  return r.id;
+}
+const checkout = (over = {}) => ({ reason: 'End of stay', method: 'Cash', request_key: key(), deductions: [{ label: 'Broken chair', amount: 1500 }], ...over });
+const accountOf = async (id: number) => { const a = await accountant.call(`/students/${id}/account`); return [a.due, a.credit, a.deposit]; };
+const waiting = async (id: number) => (await owner.call('/approvals?status=Pending&pageSize=100')).items.find((x: any) => x.type === 'check_out' && x.student_id === id);
 
-  const c = await resident('Leaving With Credit', []);
-  const p = await pay(accountant, c.id, 500);
-  await accountant.call(`/students/${c.id}/settlement`, 'POST', { date: today(), method: 'Cash', request_key: key() }, 201);
-  assert.equal((await accountant.call(`/students/${c.id}/account`)).credit, 0);
+for (const role of ['manager', 'accountant'] as const) test(`check-out: the ${role} only prepares it, and the owner makes it final`, async () => {
+  const staff = await h.as(role), id = await leaver(`Leaving ${role}`), path = `/students/${id}/settlement`, body = checkout({ date: addDays(today(), -2) });
+  const count = (table: string) => h.db.one(`SELECT count(*) n FROM ${table}`)!.n as number, before = [count('payments'), count('deposit_entries'), count('settlements')];
+  await staff.call(path, 'POST', { ...body, deductions: [{ label: 'Too much', amount: 7000.01 }] }, 400);
+  await staff.call(path, 'POST', { ...body, reason: '' }, 400);
+  assert.deepEqual(await staff.call(path, 'POST', body, 201), { ok: true, status: 'Pending', settlement_id: null });
+  assert.equal((await staff.call(path, 'POST', body, 201)).status, 'Pending', 'a double click prepares it once');
+  await staff.call(path, 'POST', checkout(), 409);
+  assert.deepEqual([count('payments'), count('deposit_entries'), count('settlements')], before, 'no money moved');
+  assert.deepEqual(await accountOf(id), [300000, 0, 1000000]);
+
+  const a = await waiting(id), shown = JSON.parse(a.checkout);
+  assert.deepEqual([a.amount, shown.deposit, shown.dues, shown.refund, shown.items], [550000, 1000000, 300000, 550000, [{ label: 'Broken chair', amount: 150000 }]]);
+  for (const c of [staff, await h.as('manager'), await h.as('accountant'), await h.as('warden'), await h.as('resident')]) await c.call(`/approvals/${a.id}/decision`, 'POST', { approve: true }, 403);
+  await staff.call('/approvals', 'POST', { type: 'check_out', subject_id: a.subject_id, reason: 'x' }, 400);
+  assert.equal(count('settlements'), before[2]);
+
+  await owner.call(`/approvals/${a.id}/decision`, 'POST', { approve: true });
+  await owner.call(`/approvals/${a.id}/decision`, 'POST', { approve: true }, 409);
+  const done = await staff.call(path, 'POST', body, 201), slip = await staff.call(`/settlements/${done.settlement_id}`);
+  assert.deepEqual([slip.deposit, slip.dues, slip.deductions, slip.refund, slip.still_due, slip.settled_on], [1000000, 300000, 150000, 550000, 0, today()], 'dated the day the owner approved');
+  assert.match(slip.prepared_name, new RegExp(role)); assert.match(slip.recorded_name, /owner/);
+  assert.deepEqual(await accountOf(id), [0, 0, 0]);
+  assert.equal((await invoiceFor(id)).status, 'Paid');
+  assert.equal(count('settlements'), before[2]! + 1);
+  const [fromDeposit] = (await accountant.call(`/payments?student=${id}`)).items;
+  await owner.call('/approvals', 'POST', { type: 'reverse_payment', subject_id: fromDeposit.id, reason: 'x' }, 400);
+  assert.deepEqual(h.db.all("SELECT action,role FROM audit_log WHERE entity='check_out' AND entity_id=? ORDER BY id", String(a.subject_id)).map((x) => ({ ...x })), [{ action: 'request', role }, { action: 'approve', role: 'owner' }]);
+});
+
+test('check-out: a rejected one moves nothing and can be prepared again', async () => {
+  const id = await leaver('Rejected'), path = `/students/${id}/settlement`;
+  await accountant.call(path, 'POST', checkout(), 201);
+  const a = await waiting(id);
+  await owner.call(`/approvals/${a.id}/decision`, 'POST', { approve: false }, 400);
+  await owner.call(`/approvals/${a.id}/decision`, 'POST', { approve: false, note: 'The chair was already broken' });
+  await owner.call(`/approvals/${a.id}/decision`, 'POST', { approve: true }, 409);
+  assert.deepEqual(await accountOf(id), [300000, 0, 1000000]);
+  await accountant.call(path, 'POST', checkout({ deductions: [] }), 201);
+  assert.equal((await waiting(id)).amount, 700000);
+});
+
+test('check-out: the owner cannot approve figures that changed after they were prepared', async () => {
+  const id = await leaver('Changed'), path = `/students/${id}/settlement`;
+  await accountant.call(path, 'POST', checkout(), 201);
+  const a = await waiting(id);
+  await pay(accountant, id, 1000);
+  const r = await owner.call(`/approvals/${a.id}/decision`, 'POST', { approve: true }, 409);
+  assert.match(JSON.stringify(r), /changed after the check-out was prepared/);
+  assert.equal((await waiting(id)).status, 'Pending', 'the failed approval was undone');
+  assert.deepEqual(await accountOf(id), [200000, 0, 1000000]);
+  await owner.call(`/approvals/${a.id}/decision`, 'POST', { approve: false, note: 'Prepare again' });
+  await accountant.call(path, 'POST', checkout(), 201);
+  await owner.call(`/approvals/${(await waiting(id)).id}/decision`, 'POST', { approve: true });
+  assert.deepEqual(await accountOf(id), [0, 0, 0]);
+});
+
+test('check-out: the owner can do it alone with a reason, and credit is refunded too', async () => {
+  const c = await resident('Leaving With Credit', []), p = await pay(accountant, c.id, 500), path = `/students/${c.id}/settlement`, date = addDays(today(), -1);
+  await owner.call(path, 'POST', checkout({ deductions: [], reason: ' ' }), 400);
+  const r = await owner.call(path, 'POST', checkout({ deductions: [], date }), 201);
+  assert.equal(r.status, 'Approved');
+  assert.equal((await owner.call(`/settlements/${r.settlement_id}`)).settled_on, date);
+  assert.deepEqual(await accountOf(c.id), [0, 0, 0]);
   await owner.call('/approvals', 'POST', { type: 'reverse_payment', subject_id: p.id, reason: 'x' }, 400);
+});
+
+test('check-out: the database itself refuses one without the owner', async () => {
+  const id = await leaver('Direct'), manager = h.db.one("SELECT id FROM users WHERE role='manager'")!.id as number;
+  await accountant.call(`/students/${id}/settlement`, 'POST', checkout(), 201);
+  const c = h.db.one('SELECT * FROM checkouts WHERE student_id=?', id)!;
+  const settle = (checkoutId: number | null, refund = c.refund) => h.db.run("INSERT INTO settlements(student_id,settled_on,deposit,credit,dues,deductions,refund,still_due,method,reference,recorded_name,request_key,created_at,checkout_id) VALUES(?,?,?,?,?,?,?,?,'Cash','','x',?,'t',?)",
+    id, today(), c.deposit, c.credit, c.dues, c.deductions, refund, c.still_due, key(), checkoutId);
+  assert.throws(() => settle(null), /owner must approve/);
+  assert.throws(() => settle(c.id), /owner must approve/, 'still waiting');
+  assert.throws(() => h.db.run("INSERT INTO deposit_entries(number,student_id,kind,amount,entry_date,recorded_name,created_at) VALUES((SELECT max(number)+1 FROM deposit_entries),?,'refund',-100,?,'x','t')", id, today()), /only paid out by a check-out/);
+  assert.throws(() => h.db.run('UPDATE checkouts SET refund=1'), /cannot be changed/);
+  assert.throws(() => h.db.tx(() => { h.db.run("UPDATE approvals SET status='Approved',decided_by=? WHERE type='check_out' AND subject_id=?", manager, c.id); settle(c.id); }), /owner must approve/, 'approved by someone who is not an owner');
+  assert.throws(() => h.db.tx(() => { h.db.run("UPDATE approvals SET status='Approved',decided_by=(SELECT id FROM users WHERE role='owner') WHERE type='check_out' AND subject_id=?", c.id); settle(c.id, c.refund + 1); }), /owner must approve/, 'a different refund');
+  assert.deepEqual(await accountOf(id), [300000, 0, 1000000]);
+});
+
+test('imported invoices keep an empty due date and never get a late fee', async () => {
+  const other = await harness();
+  try {
+    const c = await other.as('owner'), s = await c.call('/students', 'POST', { name: 'Imported', phone: '0' }, 201);
+    other.db.run("INSERT INTO invoices(id,number,student_id,month,state,imported,created_at) VALUES(1,1,?,'2026-10','Issued',1,'t')", s.id);
+    other.db.run("INSERT INTO invoice_lines(invoice_id,kind,label,amount,created_at) VALUES(1,'custom','Monthly fee',100000,'t')");
+    await c.call('/settings', 'PUT', { 'fees.late_fee': 50000, 'fees.due_day': 5, 'fees.grace_days': 0 });
+    assert.deepEqual((await c.call('/late-fees')).items, []);
+    assert.equal((await c.call('/late-fees', 'POST', { invoice_ids: [1] }, 201)).added, 0);
+    const i = await c.call('/invoices/1');
+    assert.deepEqual([i.due_date, i.balance, i.status], [null, 100000, 'Issued']);
+  } finally { await other.close(); }
 });
 
 test('dues are split by age, grace days count, and the parts add up', async () => {

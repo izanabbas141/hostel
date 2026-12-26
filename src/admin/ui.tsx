@@ -151,7 +151,7 @@ export function FormDialog({ title, fields, initial, submit = 'Save', note, onSa
     }}>
       {problem && <Problem>{problem}</Problem>}
       <div className="fields">{shown.map((f) => <Field key={f.name} spec={f} value={values[f.name] ?? ''} error={errors[f.name]} onChange={(v) => setValues((s) => ({ ...s, [f.name]: v }))} />)}</div>
-      {note && <p className="note">{note}</p>}
+      {note && <div className="note">{note}</div>}
       <div className="actions end"><button type="button" className="quiet" onClick={close}>Cancel</button><button disabled={busy}>{busy ? 'Saving…' : submit}</button></div>
     </form>}
   </Dialog>;

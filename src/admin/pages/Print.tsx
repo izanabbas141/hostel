@@ -25,7 +25,7 @@ function Body({ type, d }: { type: string; d: Values }) {
     <Facts rows={[['Number', depositNo(d.number)], ['Date', showDate(d.entry_date)], ['Resident', d.student_name], ['Method', d.method], d.reference && ['Reference', d.reference], ['Recorded by', d.recorded_name]]} />
     <Lines rows={[['Deposit received', d.amount, true]]} /><p>This deposit belongs to the resident and is settled at check-out. Held on {showDate(d.today)}: {money(d.held)}.</p></>;
   return <><h1>Check-out settlement</h1>
-    <Facts rows={[['Number', settlementNo(d.id)], ['Date', showDate(d.settled_on)], ['Resident', d.student_name], ['Refund paid by', d.method], d.reference && ['Reference', d.reference], ['Recorded by', d.recorded_name]]} />
+    <Facts rows={[['Number', settlementNo(d.id)], ['Date', showDate(d.settled_on)], ['Resident', d.student_name], ['Refund paid by', d.method], d.reference && ['Reference', d.reference], d.prepared_name && ['Prepared by', d.prepared_name], ['Approved by', d.recorded_name]]} />
     <Lines rows={[['Deposit held', d.deposit], d.credit > 0 && ['Credit', d.credit], d.dues > 0 && ['Unpaid fees', -d.dues], ...d.entries.filter((e: Values) => e.kind === 'deduction').map((e: Values) => [e.reason, e.amount] as [string, number]), ['Refund', d.refund, true], d.still_due > 0 && ['Fees still unpaid', d.still_due]]} />
     <div className="signatures"><span>Resident's signature</span><span>For the hostel</span></div></>;
 }

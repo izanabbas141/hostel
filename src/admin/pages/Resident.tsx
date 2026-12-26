@@ -7,7 +7,7 @@ import { Badge, depositNo, Field, FormDialog, formKey, money, PageHead, Problem,
 import { AskOwner, invoiceColumns, METHODS, paymentColumns, Reverse, type Row } from './Billing.tsx';
 
 interface Resident extends Row { plan: Row[]; bookings: Row[] }
-interface Account { due: number; credit: number; deposit: number; deposits: Row[]; settlements: Row[] }
+interface Account { due: number; credit: number; deposit: number; deposits: Row[]; settlements: Row[]; checkout: { refund: number; prepared_name: string } | null }
 const KINDS = [['rent', 'Rent'], ['mess', 'Mess'], ['electricity', 'Electricity'], ['laundry', 'Laundry'], ['parking', 'Parking'], ['custom', 'Something else']] as const;
 const ENTRIES: Record<string, string> = { received: 'Received', reversal: 'Reversed', dues: 'Used for unpaid fees', deduction: 'Deduction', refund: 'Refunded' };
 
@@ -50,7 +50,8 @@ function Money({ r, room, reload }: { r: Resident; room: Row | undefined; reload
         { id: 'what', header: 'Entry', cell: (d) => <>{ENTRIES[d.kind]}{d.reason && <><br /><small>{d.reason}</small></>}</> }, { id: 'amount', header: 'Amount', money: true, cell: (d) => money(d.amount) },
         { id: 'act', header: 'Actions', cell: (d) => (d.kind === 'received' ? d.reversed ? <Badge>Reversed</Badge> : write && a.deposit >= d.amount ? <button type="button" className="quiet" aria-label={`Reverse ${depositNo(d.number)}`} onClick={() => setOpen({ kind: 'undo', row: d })}>Reverse</button> : 'None' : 'None') }]} />}
       {a?.settlements.map((s) => <p key={s.id}><Link to={`/print/settlement/${s.id}`}>Check-out settlement {settlementNo(s.id)}</Link>, {showDate(s.settled_on)}, refunded {money(s.refund)}</p>)}
-      {write && <div className="actions"><button type="button" className="quiet" onClick={() => setOpen({ kind: 'deposit', key: formKey() })}>Receive deposit</button>{a && (a.deposit > 0 || a.credit > 0) && <Link className="button quiet" to={`/residents/${r.id}/settle`}>Settle at check-out</Link>}</div>}</section>
+      {a?.checkout && <div className="message warn">A check-out prepared by {a.checkout.prepared_name} is waiting for the owner. Refund {money(a.checkout.refund)}. {owner && <Link to="/approvals?status=Pending">Review it</Link>}</div>}
+      {write && <div className="actions"><button type="button" className="quiet" onClick={() => setOpen({ kind: 'deposit', key: formKey() })}>Receive deposit</button>{a && !a.checkout && (a.deposit > 0 || a.credit > 0) && <Link className="button quiet" to={`/residents/${r.id}/settle`}>{owner ? 'Settle at check-out' : 'Prepare check-out'}</Link>}</div>}</section>
     {open?.kind === 'item' && <FormDialog title="Add to plan" onClose={close} initial={{ kind: 'rent', label: '', billing: 'fixed', amount: room ? String(room.unit_rent / 100) : '', starts_on: room?.start ?? today(), prorate: true }} fields={[
       { name: 'kind', label: 'What is it for?', type: 'select', options: owner ? [...KINDS, ['discount', 'Monthly discount']] : KINDS }, { name: 'label', label: 'Name', optional: true, when: (v) => ['custom', 'discount'].includes(v.kind) },
       { name: 'billing', label: 'How is it charged?', type: 'select', options: [['fixed', 'The same every month'], ['metered', 'By meter reading']], when: (v) => v.kind !== 'discount' }, { name: 'amount', label: 'Price', type: 'money', help: 'For a month, or for one unit if metered.' },
@@ -69,28 +70,30 @@ function Money({ r, room, reload }: { r: Resident; room: Row | undefined; reload
 
 const paisa = (v: string) => (/^\d{1,8}(\.\d{1,2})?$/.test(v.trim()) ? Math.round(Number(v) * 100) : 0);
 export function Settle() {
-  const { id } = useParams(), go = useNavigate(), resident = useLoad<Resident>(`/students/${id}`), { data: p, error } = useLoad<{ deposit: number; credit: number; due: number; from_deposit: number; still_due: number }>(`/students/${id}/settlement`);
-  const [v, setV] = useState<Values>({ method: 'Cash', date: today(), reference: '' }), [cuts, setCuts] = useState<{ label: string; amount: string }[]>([]), [key] = useState(formKey), [busy, setBusy] = useState(false), [problem, setProblem] = useState('');
-  useUnsaved(cuts.length > 0 && !busy);
+  const { can } = useSession(), owner = can('approvals.decide'), [sent, setSent] = useState(false);
+  const { id } = useParams(), go = useNavigate(), resident = useLoad<Resident>(`/students/${id}`), { data: p, error } = useLoad<{ deposit: number; credit: number; due: number; dues: number; still_due: number }>(`/students/${id}/settlement`);
+  const [v, setV] = useState<Values>({ method: 'Cash', date: today(), reference: '', reason: '' }), [cuts, setCuts] = useState<{ label: string; amount: string }[]>([]), [key] = useState(formKey), [busy, setBusy] = useState(false), [problem, setProblem] = useState('');
+  useUnsaved((cuts.length > 0 || Boolean(v.reason)) && !busy && !sent);
   if (error || resident.error) return <Problem>{error || resident.error}</Problem>;
   if (!p || !resident.data) return <p>Loading…</p>;
-  const taken = cuts.reduce((n, c) => n + paisa(c.amount), 0), left = p.deposit - p.from_deposit, refund = left - taken + p.credit, set = (k: string) => (x: string) => setV((s) => ({ ...s, [k]: x }));
+  if (sent) return <><PageHead title="Check-out sent to the owner" /><section className="panel"><p>Nothing has been paid out yet. Wait for the owner's approval before you hand over any money. You can follow it on the Approvals page.</p><div className="actions"><Link className="button" to={`/residents/${id}`}>Back to {resident.data.name}</Link><Link to="/approvals">Open approvals</Link></div></section></>;
+  const taken = cuts.reduce((n, c) => n + paisa(c.amount), 0), left = p.deposit - p.dues, refund = left - taken + p.credit, set = (k: string) => (x: string) => setV((s) => ({ ...s, [k]: x }));
   const line = (label: string, amount: number, total = false) => <tr className={total ? 'total' : ''}><th scope="row">{label}</th><td className="money">{money(amount)}</td></tr>;
   return <>
-    <PageHead title={`Check-out settlement for ${resident.data.name}`} />
+    <PageHead title={`${owner ? 'Check-out settlement' : 'Prepare check-out'} for ${resident.data.name}`} />
     <form noValidate onSubmit={async (e) => {
       e.preventDefault(); if (busy) return; setBusy(true); setProblem('');
-      try { const r = await api<{ id: number }>(`/students/${id}/settlement`, 'POST', { ...v, deductions: cuts, request_key: key }); go(`/print/settlement/${r.id}`); } catch (x) { setProblem((x as Error).message); setBusy(false); }
+      try { const r = await api<{ status: string; settlement_id: number | null }>(`/students/${id}/settlement`, 'POST', { ...v, date: owner ? v.date : null, deductions: cuts, request_key: key }); if (r.settlement_id) go(`/print/settlement/${r.settlement_id}`); else setSent(true); } catch (x) { setProblem((x as Error).message); setBusy(false); }
     }}>
       {problem && <Problem>{problem}</Problem>}
       <section className="panel"><h2>Deductions for damage or loss</h2>
-        {cuts.map((c, i) => <div className="cut" key={i}><Field spec={{ name: 'label', label: 'Reason' }} value={c.label} onChange={(label) => setCuts(cuts.map((x, j) => (j === i ? { ...x, label } : x)))} /><Field spec={{ name: 'amount', label: 'Amount', type: 'money' }} value={c.amount} onChange={(amount) => setCuts(cuts.map((x, j) => (j === i ? { ...x, amount } : x)))} />
+        {cuts.map((c, i) => <div className="cut" key={i}><Field spec={{ name: 'label', label: 'Deduction for' }} value={c.label} onChange={(label) => setCuts(cuts.map((x, j) => (j === i ? { ...x, label } : x)))} /><Field spec={{ name: 'amount', label: 'Amount', type: 'money' }} value={c.amount} onChange={(amount) => setCuts(cuts.map((x, j) => (j === i ? { ...x, amount } : x)))} />
           <button type="button" className="quiet" aria-label={`Remove deduction ${i + 1}`} onClick={() => setCuts(cuts.filter((_, j) => j !== i))}>Remove</button></div>)}
         <div className="actions"><button type="button" className="quiet" onClick={() => setCuts([...cuts, { label: '', amount: '' }])}>Add a deduction</button></div></section>
-      <section className="panel"><h2>What happens</h2><table className="sums"><tbody>{line('Deposit held', p.deposit)}{p.credit > 0 && line('Credit from earlier payments', p.credit)}{line('Unpaid fees taken from the deposit', -p.from_deposit)}{line('Deductions', -taken)}{line('Refund to the resident', refund, true)}{p.still_due > 0 && line('Fees still unpaid after this', p.still_due)}</tbody></table>
-        <div className="fields spaced"><Field spec={{ name: 'method', label: 'Refund paid by', type: 'select', options: METHODS }} value={v.method} onChange={set('method')} /><Field spec={{ name: 'date', label: 'Date', type: 'date' }} value={v.date} onChange={set('date')} /><Field spec={{ name: 'reference', label: 'Reference', optional: true }} value={v.reference} onChange={set('reference')} /></div>
+      <section className="panel"><h2>What happens</h2><table className="sums"><tbody>{line('Deposit held', p.deposit)}{p.credit > 0 && line('Credit from earlier payments', p.credit)}{line('Unpaid fees taken from the deposit', -p.dues)}{line('Deductions', -taken)}{line('Refund to the resident', refund, true)}{p.still_due > 0 && line('Fees still unpaid after this', p.still_due)}</tbody></table>
+        <div className="fields spaced"><Field spec={{ name: 'method', label: 'Refund paid by', type: 'select', options: METHODS }} value={v.method} onChange={set('method')} />{owner && <Field spec={{ name: 'date', label: 'Date', type: 'date' }} value={v.date} onChange={set('date')} />}<Field spec={{ name: 'reference', label: 'Reference', optional: true }} value={v.reference} onChange={set('reference')} /><Field spec={{ name: 'reason', label: 'Reason', help: 'For example, end of stay.' }} value={v.reason} onChange={set('reason')} /></div>
         {taken > left && <Problem>The deductions are more than the deposit that is left.</Problem>}</section>
-      <p className="page-note">Check every amount with the resident. A settlement cannot be changed after it is saved. It does not end the booking, so also mark that Completed.</p>
-      <div className="actions"><button disabled={busy || taken > left}>{busy ? 'Saving…' : `Save and refund ${money(refund)}`}</button><Link to={`/residents/${id}`}>Go back</Link></div>
+      <p className="page-note">{owner ? 'Check every amount with the resident. A settlement cannot be changed after it is saved.' : 'Nothing is final until the owner approves. If a payment or charge is added before then, prepare the check-out again.'} It does not end the booking, so also mark that Completed.</p>
+      <div className="actions"><button disabled={busy || taken > left || !v.reason.trim()}>{busy ? 'Saving…' : owner ? `Save and refund ${money(refund)}` : 'Send to the owner for approval'}</button><Link to={`/residents/${id}`}>Go back</Link></div>
     </form></>;
 }
