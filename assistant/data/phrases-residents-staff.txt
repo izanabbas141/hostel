@@ -1,0 +1,320 @@
+# Written the same way as phrases-visitors.txt.
+
+== mess_menu
+en: what is for dinner | what is for lunch today | what is for breakfast tomorrow
+en: show me the mess menu | today's menu please | weekly food menu
+en: what are we eating tonight | what is cooked today | what food is there today
+en: is there biryani this week | when do we get chicken | what is on friday's menu
+en: what time is dinner | when is breakfast served | mess timings
+en: I will not eat tonight | skip my lunch tomorrow | cancel my dinner
+en: how do I turn off my meals | can I switch off the mess for three days | stop my food while I am away
+en: is there food on sunday | is the mess open today | does the mess work on eid
+en: what is the menu for the whole week | menu for monday | next meal
+ur: آج کھانے میں کیا ہے | رات کے کھانے میں کیا ہے | کل ناشتے میں کیا ملے گا
+ur: میس کا مینو دکھائیں | آج کا مینو کیا ہے | ہفتے کا مینو بتائیں
+ur: آج رات کیا پکا ہے | آج کیا پک رہا ہے | آج دوپہر کو کیا بنا ہے
+ur: اس ہفتے بریانی ہے | چکن کس دن ملتا ہے | جمعے کو کیا بنے گا
+ur: کھانا کتنے بجے ملتا ہے | ناشتے کا وقت کیا ہے | میس کے اوقات بتائیں
+ur: آج رات کھانا نہیں کھاؤں گا | کل دوپہر کا کھانا نہیں چاہیے | میرا رات کا کھانا بند کر دیں
+ur: کھانا بند کیسے کرواؤں | تین دن کے لیے میس بند ہو سکتا ہے | جب میں گھر جاؤں تو کھانا روک دیں
+ur: اتوار کو کھانا ملتا ہے | آج میس کھلا ہے | عید پر میس چلتا ہے
+ur: پورے ہفتے کا مینو | پیر کا مینو کیا ہے | اگلا کھانا کیا ہے
+roman: aaj khane mein kya hai | dinner mein kya hai | kal nashte mein kya milega
+roman: mess ka menu dikhao | aaj ka menu kya hai | weekly menu batao
+roman: aaj raat kya paka hai | aaj kya pak raha hai | dopahar ko kya bana hai
+roman: is hafte biryani hai | chicken kis din milta hai | jummay ko kya banega
+roman: khana kitne baje milta hai | nashte ka time kya hai | mess ki timing batao
+roman: aaj raat khana nahi khaunga | kal lunch nahi chahiye | mera dinner band kar dein
+roman: khana band kaise karwaun | teen din ke liye mess off ho sakta hai | jab ghar jaun to khana rok dein
+roman: sunday ko khana milta hai | aaj mess khula hai | eid par mess chalta hai
+roman: pure hafte ka menu | monday ka menu kya hai | agla khana kya hai
+
+== my_dues
+en: how much do I owe | what do I owe you | how much do I have to pay
+en: what is my balance | show my account balance | my remaining balance
+en: are my fees paid | is my fee clear | do I have any dues
+en: when is my fee due | what is the last date to pay my fee | my due date
+en: show my bill for this month | what is my january invoice | how much is my bill
+en: why is my bill so high | why was a late fee added to mine | what is in my invoice
+en: how much is left after my last payment | I paid half, how much remains | what is still unpaid by me
+en: how much was my electricity charge | what is my mess charge this month | my meter bill
+en: can I pay my dues later | I need more time to pay my fees | can I pay in two parts
+ur: میرے کتنے پیسے باقی ہیں | مجھے کتنے پیسے دینے ہیں | میرا کتنا بقایا ہے
+ur: میرا بیلنس کیا ہے | میرا حساب دکھائیں | میرا حساب کتنا بنتا ہے
+ur: کیا میری فیس جمع ہے | میری فیس کلیئر ہے | میرے ذمے کچھ باقی ہے
+ur: میری فیس کی آخری تاریخ کیا ہے | فیس کب تک دینی ہے | میری فیس کب جمع کروانی ہے
+ur: اس مہینے کا میرا بل دکھائیں | جنوری کا میرا بل کتنا ہے | میرا بل کتنا آیا ہے
+ur: میرا بل اتنا زیادہ کیوں ہے | مجھ پر لیٹ فیس کیوں لگی | میرے بل میں کیا کیا ہے
+ur: آدھے پیسے دے دیے تھے، اب کتنے رہتے ہیں | پچھلی ادائیگی کے بعد کتنا رہتا ہے | میرا کتنا رہ گیا ہے
+ur: میری بجلی کا بل کتنا ہے | میرا میس کا خرچہ کتنا ہوا | میرے میٹر کا بل کیا ہے
+ur: کیا میں فیس بعد میں دے سکتا ہوں | فیس کے لیے تھوڑا وقت چاہیے | فیس دو قسطوں میں دے دوں؟
+roman: mere kitne paise baqi hain | mujhe kitne paise dene hain | mera kitna baqaya hai
+roman: mera balance kya hai | mera hisab dikhao | mera hisaab kitna banta hai
+roman: meri fees jama hai kya | meri fee clear hai | mere zimme kuch baqi hai
+roman: meri fees ki last date kya hai | fees kab tak deni hai | meri fee kab jama karwani hai
+roman: is mahine ka mera bill dikhao | january ka mera bill kitna hai | mera bill kitna aaya hai
+roman: mera bill itna zyada kyun hai | mujh par late fee kyun lagi | mere bill mein kya kya hai
+roman: aadhe paise de diye the ab kitne rehte hain | last payment ke baad kitna rehta hai | mera kitna reh gaya
+roman: meri bijli ka bill kitna hai | mera mess ka kharcha kitna hua | mere meter ka bill kya hai
+roman: kya main fees baad mein de sakta hoon | fees ke liye thora time chahiye | fees do qiston mein de dun
+
+== my_receipts
+en: show my receipts | I need my receipt | where is my receipt
+en: send me the receipt for my last payment | receipt for december | print my last receipt
+en: did you receive my payment | has my payment been recorded | is my transfer received
+en: show my payment history | list of my payments | what have I paid so far
+en: when did I last pay | how much did I pay last time | date of my last payment
+en: I sent the money but it is not showing | my payment is missing from the account | I paid but the app says unpaid
+en: is my payment proof approved | did the office check my screenshot | status of my payment proof
+en: I lost my receipt, can I get another copy | download receipt pdf | duplicate receipt please
+en: my father needs proof that I paid | I need a fee slip for my office | paid slip please
+ur: میری رسیدیں دکھائیں | مجھے رسید چاہیے | میری رسید کہاں ہے
+ur: پچھلی ادائیگی کی رسید بھیج دیں | دسمبر کی رسید چاہیے | آخری رسید پرنٹ کرنی ہے
+ur: کیا میرے پیسے مل گئے | میری ادائیگی درج ہو گئی | میرے بھیجے ہوئے پیسے پہنچ گئے
+ur: میری ادائیگیوں کی فہرست | میں نے اب تک کتنے پیسے دیے ہیں | میری پچھلی ادائیگیاں دکھائیں
+ur: میں نے آخری بار فیس کب دی تھی | پچھلی بار کتنے پیسے دیے تھے | آخری ادائیگی کی تاریخ
+ur: پیسے بھیج دیے لیکن نظر نہیں آ رہے | میری ادائیگی اکاؤنٹ میں نہیں ہے | فیس دے دی مگر باقی دکھا رہا ہے
+ur: میرا ادائیگی کا ثبوت منظور ہوا | دفتر نے میرا اسکرین شاٹ دیکھا | میرے ثبوت کا کیا بنا
+ur: رسید گم ہو گئی، دوسری مل سکتی ہے | رسید ڈاؤن لوڈ کرنی ہے | رسید کی نقل چاہیے
+ur: ابو کو ثبوت چاہیے کہ فیس دے دی | دفتر کے لیے فیس کی پرچی چاہیے | فیس جمع ہونے کی پرچی دیں
+roman: meri receipts dikhao | mujhe raseed chahiye | meri raseed kahan hai
+roman: last payment ki raseed bhej dein | december ki receipt chahiye | aakhri raseed print karni hai
+roman: kya mere paise mil gaye | meri payment record ho gayi | mere bheje hue paise pohanch gaye
+roman: meri payments ki list | maine ab tak kitne paise diye hain | meri purani payments dikhao
+roman: maine last time fees kab di thi | pichli dafa kitne paise diye the | aakhri payment ki date
+roman: paise bhej diye lekin show nahi ho rahe | meri payment account mein nahi hai | fees de di magar unpaid dikha raha hai
+roman: mera payment proof approve hua | office ne mera screenshot dekha | mere proof ka kya bana
+roman: raseed gum ho gayi dosri mil sakti hai | receipt download karni hai | raseed ki copy chahiye
+roman: abbu ko proof chahiye ke fees de di | office ke liye fee slip chahiye | paid slip dein
+
+== payment_methods
+en: how can I pay | how do I pay the fee | what are the ways to pay
+en: do you accept jazzcash | can I pay with easypaisa | is bank transfer ok
+en: what is your account number | give me the bank details | iban please
+en: which account should I send money to | where do I send the fee | jazzcash number for fees
+en: can I pay cash | where do I give cash | who collects the fee
+en: can I pay by card | do you take credit cards | is online payment possible
+en: how do I send payment proof | where do I upload the screenshot | I paid by jazzcash, what now
+en: can my father pay from another city | can someone abroad send the fee | can I pay from a friend's account
+en: what is the account title | what name is the account in | which bank is it
+ur: پیسے کیسے دوں | فیس کیسے جمع کرواؤں | ادائیگی کے کیا طریقے ہیں
+ur: جیز کیش چلتا ہے | ایزی پیسہ سے فیس دے سکتا ہوں | بینک ٹرانسفر ہو سکتا ہے
+ur: اکاؤنٹ نمبر کیا ہے | بینک کی تفصیل دیں | آئی بین بھیج دیں
+ur: پیسے کس اکاؤنٹ میں بھیجوں | فیس کہاں بھیجنی ہے | فیس کے لیے جیز کیش نمبر دیں
+ur: نقد دے سکتا ہوں | نقد کس کو دوں | فیس کون لیتا ہے
+ur: کارڈ سے ادائیگی ہو سکتی ہے | کریڈٹ کارڈ لیتے ہیں | آن لائن ادائیگی ہوتی ہے
+ur: ادائیگی کا ثبوت کیسے بھیجوں | اسکرین شاٹ کہاں ڈالوں | جیز کیش کر دیا، اب کیا کروں
+ur: ابو دوسرے شہر سے فیس بھیج سکتے ہیں | باہر ملک سے فیس آ سکتی ہے | دوست کے اکاؤنٹ سے فیس بھیج دوں
+ur: اکاؤنٹ کس نام پر ہے | اکاؤنٹ ٹائٹل کیا ہے | کون سا بینک ہے
+roman: paise kaise dun | fees kaise jama karwaun | payment ke kya tareeqe hain
+roman: jazzcash chalta hai | easypaisa se fees de sakta hoon | bank transfer ho sakta hai
+roman: account number kya hai | bank ki details dein | iban bhej dein
+roman: paise kis account mein bhejun | fees kahan bhejni hai | fees ke liye jazzcash number dein
+roman: cash de sakta hoon | cash kis ko dun | fees kaun leta hai
+roman: card se payment ho sakti hai | credit card lete hain | online payment hoti hai
+roman: payment ka proof kaise bhejun | screenshot kahan upload karun | jazzcash kar diya ab kya karun
+roman: abbu dosre shehar se fees bhej sakte hain | bahar mulk se fees aa sakti hai | dost ke account se bhej dun
+roman: account kis naam par hai | account title kya hai | konsa bank hai
+
+== raise_complaint
+en: I want to make a complaint | I need to report a problem | register a complaint
+en: the fan is not working | the light in my room is broken | the socket is sparking
+en: there is no water in the bathroom | the tap is leaking | the toilet is blocked
+en: the wifi is not working | internet is very slow since yesterday | no internet in my room
+en: my room has not been cleaned | the bathroom is dirty | there are cockroaches in the room
+en: the food was bad today | I found a hair in the food | the roti was cold again
+en: my roommate is too noisy | people shout at night | someone is bothering me
+en: my bed is broken | the cupboard door does not close | the lock on my door is broken
+en: something was stolen from my room | my phone is missing | a stranger came into the building
+ur: مجھے شکایت کرنی ہے | ایک مسئلہ بتانا ہے | میری شکایت لکھ لیں
+ur: پنکھا نہیں چل رہا | میرے کمرے کی لائٹ خراب ہے | سوئچ سے چنگاری نکل رہی ہے
+ur: باتھ روم میں پانی نہیں آ رہا | نل ٹپک رہا ہے | ٹوائلٹ بند ہو گیا ہے
+ur: وائی فائی نہیں چل رہا | کل سے انٹرنیٹ بہت سست ہے | میرے کمرے میں نیٹ نہیں آ رہا
+ur: میرے کمرے کی صفائی نہیں ہوئی | باتھ روم گندا ہے | کمرے میں کاکروچ ہیں
+ur: آج کھانا خراب تھا | کھانے میں بال نکلا | روٹی پھر ٹھنڈی تھی
+ur: روم میٹ بہت شور کرتا ہے | رات کو لوگ شور مچاتے ہیں | کوئی مجھے تنگ کر رہا ہے
+ur: میرا بیڈ ٹوٹ گیا ہے | الماری کا دروازہ بند نہیں ہوتا | دروازے کا تالا خراب ہے
+ur: میرے کمرے سے چوری ہو گئی | میرا موبائل غائب ہے | کوئی اجنبی اندر آ گیا تھا
+roman: mujhe complaint karni hai | aik masla batana hai | meri shikayat likh lein
+roman: pankha nahi chal raha | mere room ki light kharab hai | switch se spark nikal raha hai
+roman: bathroom mein pani nahi aa raha | nal tapak raha hai | toilet band ho gaya hai
+roman: wifi nahi chal raha | kal se internet bohat slow hai | mere room mein net nahi aa raha
+roman: mere room ki safai nahi hui | bathroom ganda hai | kamre mein cockroach hain
+roman: aaj khana kharab tha | khane mein baal nikla | roti phir thandi thi
+roman: roommate bohat shor karta hai | raat ko log shor machate hain | koi mujhe tang kar raha hai
+roman: mera bed toot gaya hai | almari ka darwaza band nahi hota | darwaze ka lock kharab hai
+roman: mere room se chori ho gayi | mera mobile ghayab hai | koi ajnabi andar aa gaya tha
+
+== complaint_status
+en: what happened to my complaint | any update on my complaint | status of my complaint
+en: when will my fan be fixed | when is the electrician coming | when will someone repair the tap
+en: is my complaint resolved | has my problem been solved | is my request closed
+en: who is handling my complaint | who is working on it | is anybody assigned to my complaint
+en: I complained three days ago and nothing happened | still waiting for the plumber | nobody came to fix it yet
+en: show my complaints | list my open complaints | my old complaints
+en: did the office reply to my complaint | is there an answer to my complaint | what did they say about my report
+en: track complaint number 12 | check complaint C-000005 | what about ticket 7
+en: how long does a repair take | how many days until it is repaired | why is my complaint taking so long
+ur: میری شکایت کا کیا بنا | میری شکایت کی کوئی خبر | شکایت کہاں تک پہنچی
+ur: میرا پنکھا کب ٹھیک ہوگا | الیکٹریشن کب آئے گا | نل کب ٹھیک کریں گے
+ur: کیا میری شکایت حل ہو گئی | میرا مسئلہ حل ہوا یا نہیں | شکایت بند ہو گئی کیا
+ur: میری شکایت کون دیکھ رہا ہے | اس پر کون کام کر رہا ہے | شکایت کس کے پاس ہے
+ur: تین دن پہلے شکایت کی تھی، کچھ نہیں ہوا | ابھی تک پلمبر نہیں آیا | کوئی ٹھیک کرنے نہیں آیا
+ur: میری شکایات دکھائیں | میری کھلی شکایات | میری پرانی شکایتیں
+ur: دفتر نے میری شکایت کا جواب دیا | شکایت کا کوئی جواب آیا | میری رپورٹ پر کیا کہا
+ur: شکایت نمبر 12 کا کیا ہوا | شکایت نمبر 5 دیکھیں | 7 نمبر شکایت کہاں تک پہنچی
+ur: مرمت میں کتنا وقت لگے گا | کتنے دن میں ٹھیک ہوگا | میری شکایت میں اتنی دیر کیوں
+roman: meri complaint ka kya bana | meri shikayat ki koi update | complaint kahan tak pohanchi
+roman: mera pankha kab theek hoga | electrician kab aayega | nal kab theek karenge
+roman: kya meri complaint hal ho gayi | mera masla solve hua ya nahi | complaint close ho gayi kya
+roman: meri complaint kaun dekh raha hai | is par kaun kaam kar raha hai | complaint kis ke paas hai
+roman: teen din pehle complaint ki thi kuch nahi hua | abhi tak plumber nahi aaya | koi theek karne nahi aaya
+roman: meri complaints dikhao | meri open complaints | meri purani shikayatein
+roman: office ne meri complaint ka jawab diya | shikayat ka koi jawab aaya | meri report par kya kaha
+roman: complaint number 12 ka kya hua | complaint 5 check karo | 7 number wali shikayat ka batao
+roman: repair mein kitna time lagega | kitne din mein theek hoga | meri complaint mein itni der kyun
+
+== notice
+en: any new notices | show me the notices | is there any announcement
+en: what is the latest news from the hostel | what did the office announce | any updates from the office
+en: what does the new notice say | read the last notice | open today's notice
+en: is there a holiday notice | any notice about eid | is there something about the water shutdown
+en: did I miss any announcement | unread notices | notices I have not read
+en: is there a meeting today | is any event planned | what was the message for all residents
+en: notice board | show the notice board | hostel announcements
+en: was there a notice about fees | any notice about the electricity cut | what was announced about cleaning
+en: is anything new today | any news for residents | what is new in the hostel
+ur: کوئی نیا اعلان ہے | اعلانات دکھائیں | کوئی نوٹس آیا ہے
+ur: ہاسٹل کی تازہ خبر کیا ہے | دفتر نے کیا اعلان کیا | دفتر کی طرف سے کوئی نئی بات
+ur: نئے نوٹس میں کیا لکھا ہے | آخری نوٹس پڑھ کر سنائیں | آج کا نوٹس کھولیں
+ur: چھٹی کا کوئی نوٹس ہے | عید کے بارے میں کوئی اعلان | پانی بند ہونے کا کوئی اعلان ہے
+ur: کوئی اعلان رہ تو نہیں گیا | جو نوٹس نہیں پڑھے | نہ پڑھے ہوئے اعلانات
+ur: آج کوئی میٹنگ ہے | کوئی پروگرام رکھا ہے | سب رہائشیوں کے لیے کیا پیغام تھا
+ur: نوٹس بورڈ | نوٹس بورڈ دکھائیں | ہاسٹل کے اعلانات
+ur: فیس کے بارے میں کوئی نوٹس آیا | بجلی بند ہونے کا نوٹس | صفائی کے بارے میں کیا اعلان ہوا
+ur: آج کچھ نیا ہے | رہائشیوں کے لیے کوئی خبر | ہاسٹل میں کیا نیا ہے
+roman: koi naya elan hai | notices dikhao | koi notice aaya hai
+roman: hostel ki taza khabar kya hai | office ne kya elan kiya | office ki taraf se koi nayi baat
+roman: naye notice mein kya likha hai | last notice parh ke sunao | aaj ka notice kholo
+roman: chutti ka koi notice hai | eid ke bare mein koi elan | pani band hone ka koi elan hai
+roman: koi announcement reh to nahi gayi | jo notice nahi parhe | unread notices dikhao
+roman: aaj koi meeting hai | koi program rakha hai | sab residents ke liye kya message tha
+roman: notice board | notice board dikhao | hostel ke elanat
+roman: fees ke bare mein koi notice aaya | bijli band hone ka notice | safai ke bare mein kya elan hua
+roman: aaj kuch naya hai | residents ke liye koi khabar | hostel mein kya naya hai
+
+== overdue_list
+en: who has not paid | which residents have not paid | list of people who owe money
+en: show overdue residents | overdue list | show me all overdue invoices
+en: who is late with fees | who is late this month | late payers
+en: how much is outstanding in total | total dues of the hostel | how much money is still to be collected
+en: who owes the most | biggest defaulters | top ten dues
+en: list of defaulters | defaulter list for december | print the defaulters
+en: who is more than 30 days late | dues older than two months | old unpaid invoices
+en: who should I remind | whom do I need to send reminders | residents to follow up for payment
+en: how many residents still have to pay | number of unpaid invoices | how many have not cleared the fee
+ur: کس کس نے فیس نہیں دی | کن رہائشیوں کی فیس باقی ہے | جن کے پیسے رہتے ہیں ان کی فہرست
+ur: تاخیر والے رہائشی دکھائیں | تاخیر والوں کی فہرست | جن بلوں کی تاریخ گزر گئی
+ur: کون فیس دینے میں لیٹ ہے | اس مہینے کون لیٹ ہے | لیٹ فیس والے لڑکے
+ur: کل کتنے پیسے وصول کرنے ہیں | ہاسٹل کا کل بقایا کتنا ہے | لوگوں سے کتنی رقم لینی ہے
+ur: سب سے زیادہ کس کے پیسے باقی ہیں | سب سے بڑے نادہندہ | سب سے زیادہ بقایا کس کا ہے
+ur: نادہندگان کی فہرست | دسمبر کے نادہندگان | نادہندگان پرنٹ کریں
+ur: ایک مہینے سے زیادہ لیٹ کون ہے | دو مہینے پرانے بقایاجات | پرانے غیر ادا شدہ بل
+ur: کس کو یاد دہانی بھیجنی ہے | کن لڑکوں کو فیس کا کہنا ہے | کس کس سے فیس مانگنی ہے
+ur: کتنے رہائشیوں نے ابھی فیس دینی ہے | کتنے بل ادا نہیں ہوئے | کتنے لوگوں کی فیس کلیئر نہیں
+roman: kis kis ne fees nahi di | kin residents ki fees baqi hai | jin ke paise rehte hain un ki list
+roman: overdue residents dikhao | overdue ki list | jin ki date guzar gayi un ke bill
+roman: kaun fees mein late hai | is mahine kaun late hai | late fees wale larke
+roman: total kitne paise wasool karne hain | hostel ka total baqaya kitna hai | logon se kitni raqam leni hai
+roman: sab se zyada kis ke paise baqi hain | sab se bare defaulter | sab se zyada dues kis ke hain
+roman: defaulters ki list | december ke defaulter | defaulter list print karo
+roman: aik mahine se zyada late kaun hai | do mahine purane dues | purane unpaid bills
+roman: kis ko reminder bhejna hai | kin larkon ko fees ka kehna hai | kis kis se fees mangni hai
+roman: kitne residents ne abhi fees deni hai | kitne invoices unpaid hain | kitne logon ki fees clear nahi
+
+== month_expenses
+en: how much did we spend this month | total expenses this month | this month's spending
+en: what were the expenses in december | expenses for last month | how much was spent in november
+en: how much did we spend on electricity | grocery spending this month | how much went to repairs
+en: where is the money going | what are we spending on the most | biggest expense this month
+en: show me the expense report | expense summary | list of expenses
+en: how much did the kitchen cost | mess expenses this month | how much did we pay for gas
+en: how much did we pay in salaries | staff cost this month | wages paid last month
+en: compare spending with last month | did we spend more than last month | is spending going up
+en: how much did we pay to suppliers | which vendor got the most money | bills we paid this week
+ur: اس مہینے کتنا خرچہ ہوا | اس ماہ کے کل اخراجات | اس مہینے کتنے پیسے خرچ ہوئے
+ur: دسمبر کے اخراجات کتنے تھے | پچھلے مہینے کا خرچہ | نومبر میں کتنا خرچ ہوا
+ur: بجلی پر کتنا خرچ ہوا | راشن پر کتنے پیسے لگے | مرمت پر کتنا خرچہ آیا
+ur: پیسے کہاں جا رہے ہیں | سب سے زیادہ خرچ کس چیز پر ہے | اس مہینے کا سب سے بڑا خرچہ
+ur: اخراجات کی رپورٹ دکھائیں | خرچوں کا خلاصہ | اخراجات کی فہرست
+ur: کچن کا خرچہ کتنا ہے | اس مہینے میس کا کل خرچ | گیس پر کتنے پیسے دیے
+ur: تنخواہوں میں کتنے پیسے گئے | عملے کا خرچہ کتنا ہے | پچھلے مہینے کتنی تنخواہیں دیں
+ur: پچھلے مہینے سے زیادہ خرچ ہوا؟ | پچھلے مہینے سے خرچے کا موازنہ | کیا خرچہ بڑھ رہا ہے
+ur: دکانداروں کو کتنے پیسے دیے | سب سے زیادہ پیسے کس سپلائر کو گئے | اس ہفتے کون سے بل دیے
+roman: is mahine kitna kharcha hua | is month ke total expenses | is mahine kitne paise kharch hue
+roman: december ke expenses kitne the | pichle mahine ka kharcha | november mein kitna kharch hua
+roman: bijli par kitna kharch hua | ration par kitne paise lage | repair par kitna kharcha aaya
+roman: paise kahan ja rahe hain | sab se zyada kharch kis cheez par hai | is mahine ka sab se bara kharcha
+roman: expense report dikhao | kharchon ka khulasa | expenses ki list
+roman: kitchen ka kharcha kitna hai | is mahine mess ka total kharch | gas par kitne paise diye
+roman: salaries mein kitne paise gaye | staff ka kharcha kitna hai | pichle mahine kitni tankhwahen din
+roman: pichle mahine se zyada kharch hua? | last month se kharche ka comparison | kya kharcha barh raha hai
+roman: dukandaron ko kitne paise diye | sab se zyada paise kis supplier ko gaye | is hafte konse bill diye
+
+== budget_status
+en: are we within budget | are we over budget | how is the budget
+en: how much budget is left | remaining budget this month | what is left in the budget
+en: which category is over budget | which budgets are nearly used | any budget warnings
+en: is the electricity budget finished | how much of the grocery budget is used | repairs budget status
+en: show the budget for december | budget versus actual | budget report
+en: can we afford another repair this month | is there budget for new mattresses | do we have budget left for paint
+en: what is the budget for the kitchen | how much did we set for electricity | monthly limit for repairs
+en: what percent of the budget is used | budget usage | how fast are we using the budget
+en: is a budget set for next month | has the january budget been made | which categories have no budget
+ur: کیا ہم بجٹ کے اندر ہیں | بجٹ سے زیادہ تو نہیں ہوا | بجٹ کی کیا صورتحال ہے
+ur: کتنا بجٹ باقی ہے | اس مہینے کا بچا ہوا بجٹ | بجٹ میں کتنے پیسے رہ گئے
+ur: کس مد کا بجٹ ختم ہو گیا | کون سے بجٹ ختم ہونے والے ہیں | بجٹ کی کوئی وارننگ ہے
+ur: بجلی کا بجٹ ختم ہو گیا کیا | راشن کا کتنا بجٹ استعمال ہوا | مرمت کے بجٹ کا کیا حال ہے
+ur: دسمبر کا بجٹ دکھائیں | بجٹ اور اصل خرچ کا فرق | بجٹ رپورٹ
+ur: اس مہینے ایک اور مرمت کا بجٹ ہے | نئے گدوں کے لیے بجٹ ہے | رنگ کے لیے بجٹ بچا ہے
+ur: کچن کا بجٹ کتنا ہے | بجلی کے لیے کتنا بجٹ رکھا ہے | مرمت کی ماہانہ حد کیا ہے
+ur: کتنے فیصد بجٹ استعمال ہوا | بجٹ کا استعمال | بجٹ کتنی تیزی سے ختم ہو رہا ہے
+ur: اگلے مہینے کا بجٹ بنا ہے | جنوری کا بجٹ رکھ دیا | کن مدوں کا بجٹ نہیں رکھا
+roman: kya hum budget ke andar hain | budget se zyada to nahi hua | budget ki kya situation hai
+roman: kitna budget baqi hai | is mahine ka bacha hua budget | budget mein kitne paise reh gaye
+roman: kis category ka budget khatam ho gaya | kon se budget khatam hone wale hain | budget ki koi warning hai
+roman: bijli ka budget khatam ho gaya kya | ration ka kitna budget use hua | repair ke budget ka kya haal hai
+roman: december ka budget dikhao | budget aur asal kharch ka farq | budget ki report dein
+roman: is mahine aik aur repair ka budget hai | naye gaddon ke liye budget hai | paint ke liye budget bacha hai
+roman: kitchen ka budget kitna hai | bijli ke liye kitna budget rakha hai | repair ki monthly limit kya hai
+roman: kitne percent budget use hua | budget ka istemal | budget kitni tezi se khatam ho raha hai
+roman: agle mahine ka budget bana hai | january ka budget set kar diya | kin categories ka budget nahi rakha
+
+== occupancy
+en: how full is the hostel this month | occupancy rate | what is our occupancy
+en: how many residents do we have | total number of residents staying | how many boys live here now
+en: how many beds are occupied | beds taken versus total | filled beds count
+en: which rooms are full | which rooms have an empty bed in them | room by room occupancy
+en: who is leaving this month | whose booking ends soon | upcoming check outs
+en: how many new residents joined this month | how many moved in last month | how many left in december
+en: which rooms are under maintenance | rooms closed for repair | how many rooms are out of use
+en: what percentage of our beds is used | occupancy report | show occupancy for november
+en: who lives in room 101 | how many people are in room 5 | who is in the corner room
+ur: اس مہینے ہاسٹل کتنا بھرا ہے | آکیوپنسی کتنی ہے | ہماری آکیوپنسی کیا ہے
+ur: ہمارے پاس کتنے رہائشی ہیں | کل کتنے رہائشی رہ رہے ہیں | ابھی کتنے لڑکے رہتے ہیں
+ur: کتنے بیڈ لگے ہوئے ہیں | کل بیڈ میں سے کتنے بھرے ہیں | بھرے ہوئے بیڈ کی تعداد
+ur: کون سے کمرے بھرے ہوئے ہیں | کس کس کمرے میں بیڈ خالی پڑا ہے | کمروں کے حساب سے رہائشیوں کی تعداد
+ur: اس مہینے کون جا رہا ہے | کس کی بکنگ ختم ہونے والی ہے | آنے والے چیک آؤٹ
+ur: اس مہینے کتنے نئے رہائشی آئے | پچھلے مہینے کتنے لوگ آئے | دسمبر میں کتنے لوگ چلے گئے
+ur: کون سے کمرے مرمت میں ہیں | مرمت کے لیے بند کمرے | کتنے کمرے استعمال میں نہیں
+ur: ہمارے کتنے فیصد بیڈ بھرے ہیں | آکیوپنسی رپورٹ | نومبر کی آکیوپنسی دکھائیں
+ur: کمرہ 101 میں کون رہتا ہے | 5 نمبر کمرے میں کتنے لوگ ہیں | کونے والے کمرے میں کون ہے
+roman: is mahine hostel kitna bhara hai | occupancy kitni hai | hamari occupancy kya hai
+roman: hamare paas kitne residents hain | total kitne residents reh rahe hain | abhi kitne larke rehte hain
+roman: kitne bed lage hue hain | total bed mein se kitne bhare hain | bhare hue beds ki tadaad
+roman: konse rooms full hain | kis kis room mein bed khali para hai | room wise occupancy batao
+roman: is mahine kaun ja raha hai | kis ki booking khatam hone wali hai | aane wale check out
+roman: is mahine kitne naye residents aaye | pichle mahine kitne log aaye | december mein kitne log chale gaye
+roman: konse rooms maintenance mein hain | repair ke liye band rooms | kitne rooms use mein nahi
+roman: hamare kitne percent bed bhare hain | occupancy ki report dein | november ki occupancy dikhao
+roman: room 101 mein kaun rehta hai | room 5 mein kitne log hain | kone wale room mein kaun hai
