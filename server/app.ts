@@ -67,7 +67,7 @@ const CSP = [
 function fillPage(html: string, site: ReturnType<typeof publicSite>) {
   // The large first photo is asked for with the page, not after the script has run.
   const p = site.photos.find((x) => (x as { hero?: number }).hero) as { id: number; widths: number[] } | undefined;
-  const early = p ? `<link rel="preload" as="image" type="image/avif" fetchpriority="high" imagesizes="(max-width: 900px) 100vw, 560px" imagesrcset="${p.widths.map((w) => `/api/photos/${p.id}/${w}.avif ${w}w`).join(', ')}">` : '';
+  const early = p ? `<link rel="preload" as="image" type="image/avif" fetchpriority="high" imagesizes="100vw" imagesrcset="${p.widths.map((w) => `/api/photos/${p.id}/${w}.avif ${w}w`).join(', ')}">` : '';
   return html.replace('</head>', () => `${early}</head>`).replace('%SITE%', () => JSON.stringify(site).replaceAll('<', '\\u003c'));
 }
 

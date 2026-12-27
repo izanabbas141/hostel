@@ -122,10 +122,14 @@ The portal is in English and Urdu. The Urdu was written by a machine, so ask som
 
 ## The public website
 
-The website shows only what the owner has put on it. A section with nothing to show stays off the page.
+The website has the design of the first website: moving pictures at the top, hostel rooms, flats, facilities, gallery, questions, map and request form. Room types, facilities, questions and rules come from the Website page. A section with nothing to show stays off the page.
+
+`npm run website:first` puts the words of the first website on the page: 6 room types, 12 facilities and 14 questions. It makes a backup first and leaves alone what the owner has changed. The first website's made-up review, star rating, phone number and email are not used.
+
+Until the owner adds photos, the page shows pictures from Unsplash. Each one is marked "Sample photo", because it is not a photo of the hostel. The first photo the owner adds replaces the samples in the slider and the gallery. A room type keeps its sample until it has its own photo.
 
 1. **Settings, once:** phone, WhatsApp, email and address.
-2. **Website page:** write the headline and a few sentences about the hostel. Check each room type and facility. They are drafts from the old website and stay hidden until you confirm that they are true.
+2. **Website page:** write the headline and a few sentences about the hostel. Check each room type and facility. They are the words of the first website. Hide anything that is not true.
 3. **Prices:** a price appears only when you tick "Show the price on the website". Otherwise visitors are told to ask.
 4. **Free places:** counted from the bookings. In Rooms and flats, choose which type each room counts as. You can turn this off.
 5. **Photos:** add your own. The server makes small copies for phones and removes hidden data such as the location. Choose one as the main photo.

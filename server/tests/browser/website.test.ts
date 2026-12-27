@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import sharp from 'sharp';
 import { addDays, today } from '../../lib/dates.ts';
+import { showFirstWebsite } from '../../cli/first-website.ts';
 import { openBrowser, WIDTHS } from './kit.ts';
 
 let k: Awaited<ReturnType<typeof openBrowser>>;
@@ -16,8 +17,9 @@ const card = (name: string) => k.page.locator('.lines > li').filter({ has: k.pag
 test('before the owner adds anything the page is honest and complete', { timeout: 120_000 }, async () => {
   const { page } = k;
   await page.goto(k.h.base + '/');
-  await page.getByRole('heading', { level: 1, name: 'Hostel rooms and flats in Islamabad' }).waitFor();
-  assert.deepEqual(await page.getByRole('heading', { level: 2 }).allInnerTexts(), ['Where we are', 'Book a visit'], 'empty sections are hidden');
+  await page.getByRole('heading', { level: 1, name: 'Your Home Away From Home' }).waitFor();
+  assert.deepEqual(await page.getByRole('heading', { level: 2 }).allInnerTexts(), ['Designed around the way you live.', 'Simple things. Done well.', 'Spaces Worth Coming Home To', 'Let\'s find the right stay.', 'Find us in Islamabad.', 'Explore', 'Contact', 'Sign in'], 'empty sections are hidden');
+  assert.equal(await page.locator('main .sample').count(), await page.locator('main img').count(), 'every picture that is not the hostel says so');
   await check('website empty');
   await page.getByRole('button', { name: 'Send visit request' }).click();
   await page.getByText('Please enter your name.').waitFor();
@@ -59,7 +61,8 @@ test('the owner fills the website without code, and a visitor uses it', { timeou
   await c.call('/bookings', 'POST', { student_id: s.id, unit_id: (await c.call('/units?q=F1')).items[0].id, start: today(), end: addDays(today(), 60), status: 'Confirmed' }, 201);
   await c.call('/settings', 'PUT', { 'contact.phone': '+92 300 0000000', 'contact.whatsapp': '923000000000', 'contact.address': 'Demo address, Islamabad' });
   await page.goto(k.h.base + '/');
-  await page.getByText('PKR 28,000').waitFor();
+  await page.getByText('PKR 28,000').first().waitFor();
+  await page.getByRole('button', { name: 'Stop the slides' }).click();
   assert.match(await page.locator('.board').innerText(), /4 beds free[\s\S]+Full\./);
   const loaded = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => new URL(r.name).origin));
   assert.deepEqual([...new Set(loaded)], [k.h.base], 'nothing comes from another site');
@@ -70,7 +73,7 @@ test('the owner fills the website without code, and a visitor uses it', { timeou
   await page.getByRole('button', { name: 'Demo study area' }).click(); await dialog.waitFor(); await k.accessible('photo viewer');
   await page.keyboard.press('ArrowRight'); await page.getByRole('dialog', { name: 'Demo dining area' }).waitFor(); await page.keyboard.press('Escape'); await dialog.waitFor({ state: 'detached' });
   await page.getByText('Demo question: is there a deposit?').click(); await page.getByText('the office will tell you').waitFor();
-  await page.getByRole('link', { name: 'Ask about this: Shared Room' }).click();
+  await page.getByRole('link', { name: 'Book now: Shared Room' }).first().click();
   assert.equal(await page.getByLabel('What are you looking for?').inputValue(), 'Shared Room');
   await page.getByRole('button', { name: 'اردو' }).click();
   assert.deepEqual(await page.evaluate(() => [document.documentElement.lang, document.documentElement.dir]), ['ur', 'rtl']);
@@ -111,4 +114,34 @@ test('the dark theme is readable on every page of the dashboard', { timeout: 240
   await page.emulateMedia({ colorScheme: 'dark' }); assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(13, 24, 36)');
   await page.emulateMedia({ colorScheme: 'light' });
   assert.deepEqual(k.problems, []);
+});
+
+test('the words of the first website can be shown, and the owner stays in charge', { timeout: 240_000 }, async () => {
+  const b = await openBrowser();
+  try {
+    const { page, h } = b;
+    h.db.run("UPDATE site_types SET price=100 WHERE name='Studio Flat'");
+    assert.equal(showFirstWebsite(h.db), 5 + 12 + 14, 'the type the owner had started on is left alone');
+    assert.equal(showFirstWebsite(h.db), 0, 'a second run changes nothing');
+    h.db.run('UPDATE site_types SET price=NULL'); assert.equal(showFirstWebsite(h.db), 1);
+    const errors: string[] = []; page.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('/api/auth')) errors.push(r.url()); });
+    await page.goto(h.base + '/'); await page.getByRole('heading', { level: 1 }).waitFor();
+    // The slides move by themselves, and stop when asked.
+    await page.getByRole('heading', { level: 1, name: 'Comfort Designed For You' }).waitFor({ timeout: 10_000 });
+    await page.getByRole('button', { name: 'Stop the slides' }).click();
+    await page.getByRole('button', { name: 'Slide 1', exact: true }).click(); await page.getByRole('heading', { level: 1, name: 'Your Home Away From Home' }).waitFor();
+    for (const id of ['about', 'hostels', 'flats', 'facilities', 'gallery', 'booking', 'questions', 'location', 'contact']) assert.equal(await page.locator('#' + id).count(), 1, id);
+    assert.equal(await page.locator('.facility-grid li').count(), 12); assert.equal(await page.locator('.faq details').count(), 14);
+    assert.doesNotMatch(await page.locator('body').innerText(), /XXX|example\.com|Placeholder|Replace |★|undefined/);
+    for (const img of await page.locator('main img').all()) { await img.scrollIntoViewIfNeeded(); await img.evaluate((x: HTMLImageElement) => x.decode()); }
+    await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(900);
+    await b.accessible('full website'); await b.fits('full website'); await b.shot('website-full');
+    await page.getByRole('button', { name: 'Flats', exact: true }).click(); assert.equal(await page.locator('section:has(.filters) .card').count(), 3);
+    await page.locator('.faq summary').first().click(); await page.getByText('Single, shared and premium rooms.').waitFor();
+    await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => scrollTo(0, 0));
+    await page.getByRole('button', { name: 'Open the menu' }).click(); await page.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Resident sign in' }).waitFor(); await b.accessible('website menu');
+    await page.screenshot({ path: 'previews/website-menu-mobile.png' });
+    await page.getByRole('button', { name: 'اردو' }).click(); await page.keyboard.press('Escape'); await b.accessible('full website urdu'); await b.fits('full website urdu'); await b.shot('website-full-urdu');
+    assert.deepEqual([errors, b.problems], [[], []]);
+  } finally { await b.close(); }
 });

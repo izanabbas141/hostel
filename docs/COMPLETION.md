@@ -20,7 +20,7 @@ Version 2.0.0, 27 December 2026. "Tested" means automated tests on this computer
 | Complaints, register, leave, visitors, mess, kitchen stock, notices | Working and tested | |
 | Documents and CNIC, encrypted | Working and tested | |
 | Resident portal in English and Urdu | Working and tested | The Urdu is machine-written. A person who reads Urdu well must check it |
-| Public website in English and Urdu | Working and tested | It stays almost empty until the owner publishes real content |
+| Public website in English and Urdu | Working and tested | It has the first website's design and words. Pictures are marked as samples until the owner adds real photos |
 | Dark theme, quick search | Working and tested | |
 | HTTPS deployment | Working, not tested live | The settings are tested. No public server or domain was used |
 | Assistant: answers from the database, privacy and safety | Working and tested | |
