@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: vip-cheema-hostels
+    runtime: docker
+    plan: starter
+    healthCheckPath: /
+    disk:
+      name: hostel-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: DATA_DIR
+        value: /data
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY
+        value: loopback,linklocal,uniquelocal
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: ADMIN_USERNAME
+        value: owner
+      - key: ADMIN_PASSWORD
+        sync: false

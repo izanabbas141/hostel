@@ -7,6 +7,7 @@
     "dev": "node server/dev.mjs",
     "setup": "node --experimental-strip-types --disable-warning=ExperimentalWarning server/cli/setup.ts",
     "start": "node --experimental-strip-types --disable-warning=ExperimentalWarning server/main.ts",
+    "start:prod": "node --experimental-strip-types --disable-warning=ExperimentalWarning server/cli/container-start.ts",
     "website:first": "node --experimental-strip-types --disable-warning=ExperimentalWarning server/cli/first-website.ts",
     "backup": "node --experimental-strip-types --disable-warning=ExperimentalWarning server/cli/backup.ts",
     "restore": "node --experimental-strip-types --disable-warning=ExperimentalWarning server/cli/restore.ts",

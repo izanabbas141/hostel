@@ -1,0 +1,15 @@
+.git
+.vercel
+node_modules
+dist
+data
+data-*
+*.sqlite*
+*.log
+.env
+.env.*
+!.env.example
+previews
+assistant/data/reviewed.jsonl
+assistant/trained
+__pycache__
