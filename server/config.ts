@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-export const ROOT = resolve(import.meta.dirname, '..');
+const dirRoot = resolve(import.meta.dirname, '..');
+export const ROOT = existsSync(resolve(dirRoot, 'package.json')) ? dirRoot : process.cwd();
 
 export interface Config {
   dataDir: string;
@@ -34,7 +35,7 @@ export function parseKey(value: string | undefined): Buffer {
 export function readConfig(): Config {
   loadEnv();
   const env = process.env;
-  const dataDir = resolve(ROOT, env.DATA_DIR || 'data');
+  const dataDir = env.DATA_DIR ? resolve(ROOT, env.DATA_DIR) : env.VERCEL ? '/tmp/hostel-data' : resolve(ROOT, 'data');
   const publicOrigin = env.PUBLIC_ORIGIN ? new URL(env.PUBLIC_ORIGIN).origin : null;
   const port = Number(env.PORT || 3001);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be a number from 1 to 65535.');
@@ -46,8 +47,8 @@ export function readConfig(): Config {
     host: env.HOST || '127.0.0.1',
     port,
     appKey: parseKey(env.APP_KEY),
-    secureCookies: env.COOKIE_SECURE === 'true' || Boolean(publicOrigin?.startsWith('https:')),
+    secureCookies: env.COOKIE_SECURE === 'true' || Boolean(publicOrigin?.startsWith('https:')) || Boolean(env.VERCEL),
     publicOrigin,
-    trustProxy: env.TRUST_PROXY ? env.TRUST_PROXY.split(',').map((x) => x.trim()).filter(Boolean) : false,
+    trustProxy: env.TRUST_PROXY ? env.TRUST_PROXY.split(',').map((x) => x.trim()).filter(Boolean) : env.VERCEL ? ['loopback', 'linklocal', 'uniquelocal'] : false,
   };
 }

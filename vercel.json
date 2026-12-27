@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run build:offline",
+  "outputDirectory": "dist",
+  "routes": [
+    { "src": "/assets/(.*)", "dest": "/assets/$1" },
+    { "src": "/(.*)", "dest": "/api/index.ts" }
+  ],
+  "functions": {
+    "api/index.ts": {
+      "includeFiles": "{dist,server/db/migrations,assistant/model}/**"
+    }
+  }
+}

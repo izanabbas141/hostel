@@ -1,9 +1,8 @@
 import compress from '@fastify/compress';
 import cookie from '@fastify/cookie';
-import staticFiles from '@fastify/static';
 import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply } from 'fastify';
-import { existsSync, readFileSync } from 'node:fs';
-import { extname, resolve } from 'node:path';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { extname, resolve, sep } from 'node:path';
 import { fillBrand } from '../shared/brand.ts';
 import { can, PERMISSIONS, type Permission } from '../shared/permissions.ts';
 import type { Config } from './config.ts';
@@ -156,14 +155,30 @@ export async function buildApp(ctx: AppContext) {
   // The built website. Hashed files are cached for a year; the page itself is always checked.
   // The website and the signed-in pages are separate, so visitors never download the dashboard.
   const index = resolve(config.distDir, 'index.html'), signedIn = resolve(config.distDir, 'app.html');
-  if (existsSync(config.distDir))
+  const MIME: Record<string, string> = {
+    '.js': 'application/javascript; charset=utf-8', '.mjs': 'application/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.avif': 'image/avif',
+    '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml',
+    '.woff2': 'font/woff2', '.woff': 'font/woff', '.json': 'application/json; charset=utf-8',
+    '.onnx': 'application/octet-stream', '.wasm': 'application/wasm', '.ico': 'image/x-icon',
+  };
+  if (existsSync(config.distDir) && !process.env.VERCEL) {
+    const { default: staticFiles } = await import('@fastify/static');
     await app.register(staticFiles, {
       root: config.distDir, wildcard: true, index: false,
       setHeaders: (res, path) => { res.header('Cache-Control', /[\\/]assets[\\/]/.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache'); },
     });
+  }
   app.setNotFoundHandler((req, reply) => {
     const path = req.url.split('?')[0]!;
     if (path.startsWith('/api/') || path === '/api') return reply.code(404).send({ error: 'Not found', code: 'not_found' });
+    if (process.env.VERCEL && ['GET', 'HEAD'].includes(req.method) && !['/index.html', '/app.html', '/'].includes(path)) {
+      const file = resolve(config.distDir, path.replace(/^\/+/, ''));
+      if (file.startsWith(config.distDir + sep) && existsSync(file) && statSync(file).isFile()) {
+        const mime = MIME[extname(file).toLowerCase()] ?? 'application/octet-stream';
+        return reply.header('Cache-Control', /[\\/]assets[\\/]/.test(file) ? 'public, max-age=31536000, immutable' : 'no-cache').type(mime).send(readFileSync(file));
+      }
+    }
     if (!['GET', 'HEAD'].includes(req.method) || (extname(path) && !['/index.html', '/app.html'].includes(path))) return reply.code(404).type('text/plain').send('Not found');
     return page(reply, /^\/(admin|portal)(\/|$)/.test(path) || path === '/app.html');
   });

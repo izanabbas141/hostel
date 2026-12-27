@@ -13,3 +13,5 @@ assistant/data/reviewed.jsonl
 assistant/trained/
 __pycache__/
 assistant/results/baseline-python.json
+.vercel
+.env*
