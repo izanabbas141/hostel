@@ -9,7 +9,7 @@
   ],
   "functions": {
     "api/index.ts": {
-      "includeFiles": "{dist,server/db/migrations,assistant/model}/**"
+      "includeFiles": "{dist,server/db/migrations,assistant/model,node_modules/onnxruntime-web/dist}/**"
     }
   }
 }

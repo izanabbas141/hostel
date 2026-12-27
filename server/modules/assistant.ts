@@ -1,6 +1,8 @@
 /** The chat. It reads through the app's own permission-checked addresses and writes nothing except the chat itself. */
+import { IncomingMessage, ServerResponse } from 'node:http';
+import { Socket } from 'node:net';
 import { z } from 'zod';
-import type { FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Module } from '../app.ts';
 import type { Db, Row } from '../db/connection.ts';
 import { INTENT_NAMES, type ChatMessage, type Intent, type Reply } from '../../shared/assistant.ts';
@@ -17,6 +19,32 @@ import { limit } from '../lib/limits.ts';
 import { getSetting } from '../lib/settings.ts';
 
 const KEEP = 100;
+function localGet(app: FastifyInstance, url: string, headers: Record<string, string>, remoteAddress: string): Promise<{ statusCode: number; json: () => any }> {
+  return new Promise((resolve, reject) => {
+    const socket = new Socket();
+    Object.defineProperty(socket, 'remoteAddress', { value: remoteAddress, configurable: true });
+    const req = new IncomingMessage(socket);
+    req.method = 'GET';
+    req.url = url;
+    req.headers = headers;
+    req.push(null);
+    const res = new ServerResponse(req);
+    const chunks: Buffer[] = [];
+    const origWrite = res.write.bind(res);
+    const origEnd = res.end.bind(res);
+    res.write = ((chunk: unknown, ...args: unknown[]) => {
+      if (chunk) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)));
+      return (origWrite as (...a: unknown[]) => boolean)(chunk, ...args);
+    }) as typeof res.write;
+    res.end = ((chunk?: unknown, ...args: unknown[]) => {
+      if (chunk && typeof chunk !== 'function') chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)));
+      resolve({ statusCode: res.statusCode, json: () => JSON.parse(Buffer.concat(chunks).toString('utf8')) });
+      return (origEnd as (...a: unknown[]) => ServerResponse)(chunk, ...args);
+    }) as typeof res.end;
+    res.on('error', reject);
+    app.server.emit('request', req, res);
+  });
+}
 export const deleteOldChats = (db: Db) => db.run('DELETE FROM chats WHERE last_at<?', new Date(Date.now() - getSetting(db, 'assistant.keep_days') * 86_400_000).toISOString()).changes;
 
 export const assistantRoutes: Module = (app, { db }) => {
@@ -47,7 +75,7 @@ export const assistantRoutes: Module = (app, { db }) => {
     const ask: Ask = {
       message: b.message, lang: languageOf(b.message), who: !user ? 'visitor' : user.role === 'resident' ? 'resident' : 'staff', today: today(),
       async read(path) {
-        const r = await app.inject({ method: 'GET', url: `/api${path}`, headers: { cookie: req.headers.cookie ?? '', host: req.headers.host ?? '' }, remoteAddress: req.ip });
+        const r = await localGet(app, `/api${path}`, { cookie: req.headers.cookie ?? '', host: req.headers.host ?? '' }, req.ip);
         if (r.statusCode === 401 || r.statusCode === 403) return null;
         if (r.statusCode !== 200) throw new Error(`The assistant could not read ${path.split('?')[0]}: ${r.statusCode}`);
         return r.json();
